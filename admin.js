@@ -111,7 +111,12 @@
     h += '</div><div class="pill">' + (r.status === 'submitted' ? (r.score + ' / ' + r.total) : '') + '</div></div>';
     if (r.fpN) { h += "<div class='fp'>⚠ نفس الشبكة/نوع الموبايل مع " + esc(r.fpN) + ' طالب</div>'; }
     if (r.cheat) { h += "<div class='cheat'>غش محتمل<div class='cheatw'>" + esc(r.cheatWhy) + '</div></div>'; }
-    h += "<div class='meta'>" + esc(r.group || '—') + ' · ' + progTxt(r) +
+    var esLine = '';
+    if (Number(r.essayN) > 0) {
+      var esLeft = Number(r.essayN) - (Number(r.essayMarked) || 0);
+      esLine = ' · مقالي ' + r.essayN + (esLeft > 0 ? (' (لسه ' + esLeft + ')') : ' ✓');
+    }
+    h += "<div class='meta'>" + esc(r.group || '—') + ' · ' + progTxt(r) + esLine +
       '<br>بدأ ' + t(r.started) + (r.finished ? (' · انتهى ' + t(r.finished)) : '') +
       (r.why ? (' · ' + esc(r.why)) : '') + (r.resumeUntil ? ' · مسموح بالاستكمال' : '') + '</div>';
     if (r.note) { h += "<div class='note'>رسالة الطالب: " + esc(r.note) + '</div>'; }
@@ -253,13 +258,42 @@
     if (!box) return;
     var d = detData[a];
     if (!d || !d.ok) { box.innerHTML = '<div class="meta">مش قادر أجيب التفاصيل</div>'; return; }
-    var h = "<div><b>صح: " + d.right + ' · غلط: ' + d.wrong + ' · لم يجب: ' + d.blank + ' · الدرجة: ' + d.score + ' / ' + d.total + '</b></div>';
+    var esN = Number(d.essayN) || 0, esM = Number(d.essayMarked) || 0;
+    var h = "<div><b>صح: " + d.right + ' · غلط: ' + d.wrong + ' · لم يجب: ' + d.blank + ' · الدرجة: ' + d.score + ' / ' + d.total + '</b>';
+    if (esN) { h += "<div class='meta'>مقالي: " + esN + ' — اتصحح منهم ' + esM + '</div>'; }
+    h += '</div>';
     (d.items || []).forEach(function (it) {
+      if (String(it.t) === 'essay') {
+        var pts = (it.pts === 0 || it.pts === 1) ? it.pts : null;
+        h += "<div class='essayitem'><b>سؤال " + it.n + ' (مقالي):</b> ' + esc(it.q || '') +
+          "<div class='ans'>إجابة الطالب: " + (it.yours ? esc(it.yours) : '<i>فاضي</i>') + '</div>' +
+          (it.right ? ("<div class='model'>نقاط الإجابة: " + esc(it.right) + '</div>') : '') +
+          "<div class='markrow'>" +
+          "<button class='btn sm" + (pts === 1 ? ' green' : '') + "' data-essay='" + it.k + "' data-pts='1'>صح</button>" +
+          "<button class='btn sm" + (pts === 0 ? ' red' : '') + "' data-essay='" + it.k + "' data-pts='0'>غلط</button>" +
+          "<span class='meta'>" + (pts === null ? 'لسه ما اتصححش' : (pts === 1 ? 'متحسب صح' : 'متحسب غلط')) + '</span>' +
+          '</div></div>';
+        return;
+      }
       var cls = it.blank ? 'bl' : (it.ok ? 'ok' : 'no');
       var txt = it.blank ? 'لم يجب' : ('اختار ' + it.yours + (it.ok ? ' — صح' : (' — غلط' + (it.ok ? '' : ' · الصح: ' + it.right))));
       h += "<div class='" + cls + "'><b>سؤال " + it.n + ': </b>' + esc(txt) + '</div>';
     });
     box.innerHTML = h;
+    Array.prototype.forEach.call(box.querySelectorAll("button[data-essay]"), function (btn) {
+      btn.onclick = function () {
+        var kk = btn.getAttribute('data-essay');
+        var pts2 = Number(btn.getAttribute('data-pts'));
+        var m = {}; m[kk] = pts2;
+        btn.disabled = true;
+        api('essayMark', { attempt: a, marks: m }).then(function (r) {
+          if (r && r.ok) {
+            detData[a] = null;
+            api('adminWrongs', { attempt: a }).then(function (dd) { detData[a] = dd; fillDet(a); }).catch(function () { btn.disabled = false; });
+          } else { btn.disabled = false; alert('مش قادر أسجل التصحيح: ' + ((r && r.error) || 'خطأ')); }
+        }).catch(function () { btn.disabled = false; alert('مشكلة في الاتصال.'); });
+      };
+    });
   }
 
   function restoreDet() {
@@ -401,16 +435,41 @@
     for (var i = 0; i < BOOKS.length; i++) { if (BOOKS[i].id === id) { return BOOKS[i]; } }
     return null;
   }
+  function delBook(id) {
+    var bk = bookById(id);
+    if (!bk) { $('bookMsg').textContent = 'مفيش كتاب بالمعرّف ده.'; return; }
+    if (!confirm('تمسح «' + bk.name + '» من مكتبتك؟ الكويزات اللي عملتها منه مش هتتأثر.')) { return; }
+    api('bookDel', { id: id }).then(function (r) {
+      if (r && r.ok) { $('bookMsg').textContent = 'اتمسح: ' + bk.name; loadBooks(); }
+      else { $('bookMsg').textContent = 'مش قادر أمسحه: ' + ((r && r.error) || 'خطأ'); }
+    }).catch(function () { $('bookMsg').textContent = 'مشكلة في الاتصال.'; });
+  }
+
   function renderBooks() {
     var sel = $('bookSel');
+    var rows = $('bookRows');
     if (!BOOKS.length) {
       sel.innerHTML = '<option value="">مفيش كتب محفوظة لسه</option>';
+      if (rows) { rows.innerHTML = ''; }
       $('bookInfo').textContent = 'ارفع كتاب من تحت وهو يفضل محفوظ عندك.';
       return;
     }
     sel.innerHTML = BOOKS.map(function (b) {
       return '<option value="' + b.id + '">' + esc(b.name) + '</option>';
     }).join('');
+    if (rows) {
+      rows.innerHTML = BOOKS.map(function (b) {
+        return "<div class='bookrow'><span class='bname'>" + esc(b.name) + "</span>" +
+          "<span class='bmeta'>" + ((b.chapters || []).length ? ((b.chapters || []).length + ' فصل') : '') + "</span>" +
+          "<button class='xdel' data-id='" + esc(b.id) + "' title='امسح الكتاب'>×</button></div>";
+      }).join('');
+      Array.prototype.forEach.call(rows.querySelectorAll('.xdel'), function (btn) {
+        btn.onclick = function (ev) {
+          if (ev && ev.stopPropagation) { ev.stopPropagation(); }
+          delBook(btn.getAttribute('data-id'));
+        };
+      });
+    }
     var keep = '';
     try { keep = localStorage.getItem('qz_book') || ''; } catch (e) {}
     if (keep && bookById(keep)) { sel.value = keep; }
@@ -486,74 +545,110 @@
     var bk = bookById($('bookSel').value);
     var ch = ($('chNo').value || '').trim();
     if (!bk) { $('extractMsg').textContent = 'اختار كتاب من المكتبة الأول — لو مفيش، ارفع كتاب من كارت «مكتبة الكتب».'; return; }
-    if (!ch) { $('extractMsg').textContent = 'اكتب الفصل أو مدى الفصول.'; return; }
+    if (!ch) { $('extractMsg').textContent = 'اكتب المادة: «الكتاب كله» أو «من صفحة 21 لصفحة 30» أو «من الفصل 6 إلى 10».'; return; }
+    var wantRaw = String($('genN').value || '').replace(/[^\d]/g, '');
+    var want = Number(wantRaw);
+    if (!wantRaw || !(want >= 5 && want <= 100)) {
+      $('extractMsg').textContent = 'عدد الأسئلة اللي تتولّد لازم يكون من 5 لـ 100. اللي كتبته: ' + ($('genN').value || 'فاضي') + '.';
+      $('genProg').textContent = '';
+      return;
+    }
+    var gtype = $('genType').value, glevel = $('genLevel').value;
     var b = this; b.disabled = true; b.textContent = 'بنولّد الأسئلة…';
-    var want = Math.max(20, Number($('perA').value.trim()) || 0);
-    var all = [], k = 0, total = 1, diag = null, first = true, errs = [];
-    function one(tries) {
-      return api('bookGen', { bookId: bk.id, chapter: ch, chunkIndex: k, want: want }).then(function (r) {
-        if (!r || !r.ok) { throw new Error((r && r.error) || 'gen'); }
+    var all = [], seen = {}, k = 0, total = 1, diag = null, first = true, errs = [], pass = 0;
+    $('extractMsg').textContent = '';
+    $('genProg').textContent = 'ولّدت 0 من ' + want + '…';
+    function remaining() { return want - all.length; }
+    function addQs(qs) {
+      for (var i2 = 0; i2 < qs.length; i2++) {
+        var q = qs[i2];
+        var key = String(q.q || '').replace(/[^\u0621-\u064Aa-z0-9 ]/g, '').replace(/\s+/g, ' ').slice(0, 80);
+        if (!key || seen[key]) { continue; }
+        seen[key] = 1;
+        all.push(q);
+        if (all.length >= want) { break; }
+      }
+    }
+    function loop() {
+      if (remaining() <= 0) { return Promise.resolve('ok'); }
+      if (k >= total) {
+        pass++;
+        if (pass > 1) { return Promise.resolve('short'); }
+        k = 0;
+      }
+      var per = Math.max(3, Math.min(10, remaining()));
+      return api('bookGen', { bookId: bk.id, chapter: ch, chunkIndex: k, opts: { per: per, type: gtype, level: glevel, temp: (pass === 0 ? 0.5 : 0.85) } }).then(function (r) {
+        if (!r || !r.ok) { errs.push(String((r && r.error) || 'gen').slice(0, 30)); k++; return loop(); }
         if (first) {
           first = false;
           diag = r.diag || null;
-          if (!r.sliced) { return { sliced: false, diag: diag }; }
+          if (!r.sliced) { return Promise.resolve('noslice'); }
           total = r.totalChunks || 1;
         }
         var qs = r.questions || [];
-        if (!qs.length && tries > 0) { return one(tries - 1); }
-        if (!qs.length && r.err) { errs.push(String(r.err).slice(0, 40)); }
-        all = all.concat(qs);
+        if (!qs.length && r.err) { errs.push(String(r.err).slice(0, 30)); }
+        addQs(qs);
+        $('genProg').textContent = 'ولّدت ' + all.length + ' من ' + want + '…';
         k++;
-        if (k < total) { return one(1); }
-        return { sliced: true, diag: diag, errs: errs };
+        return loop();
       });
     }
-    function step() { return one(1); }
-    step().then(function (res) {
-      b.disabled = false; b.textContent = 'ولّد أسئلة الفصل';
-      if (!res || !res.sliced) {
-        $('extractMsg').textContent = whyEmpty({ sliced: false, diag: res && res.diag }, ch);
+    loop().then(function (st) {
+      b.disabled = false; b.textContent = 'ولّد الأسئلة';
+      if (st === 'noslice') {
+        $('genProg').textContent = '';
+        $('extractMsg').textContent = whyEmpty({ sliced: false, diag: diag }, ch);
         return;
       }
-      var qs = dedupeQs(all);
-      prefillTitle({ diag: res.diag }, ch);
-      if (!qs.length) {
-        if (res.errs && res.errs.length) {
-          $('extractMsg').textContent = 'خدمة توليد الأسئلة مشغولة دلوقتي (' + res.errs[0] + '). الفصل نفسه اتقرا تمام — دوس «ولّد أسئلة الفصل» تاني بعد دقيقة.';
-          return;
-        }
-        $('extractMsg').textContent = whyEmpty({ sliced: true, diag: res.diag, sliceInfo: null, gen: { made: 0 } }, ch);
+      prefillTitle({ diag: diag }, ch);
+      if (!all.length) {
+        $('genProg').textContent = '';
+        if (errs.length) { $('extractMsg').textContent = 'خدمة التوليد مشغولة دلوقتي (' + errs[0] + '). المادة نفسها اتقرت تمام — دوس «ولّد الأسئلة» تاني بعد دقيقة.'; return; }
+        $('extractMsg').textContent = whyEmpty({ sliced: true, diag: diag, gen: { made: 0 } }, ch);
         return;
       }
-      var wantN = Number($('perA').value.trim()) || 0;
-      var msg = 'ولّدت ' + qs.length + ' سؤال من ' + (res.diag && (res.diag.chapters || []).length ? ('الفصل ' + (res.diag.chapters || []).map(function (c) { return c.no; }).join(' و')) : 'الكتاب') + '. راجعهم كلهم، وعدّل أو اشيل أي سؤال مش عاجبك قبل النشر.';
-      if (wantN && wantN > qs.length) { msg += ' عدد الأسئلة لكل طالب أكبر من عدد الأسئلة المتاحة، فهيبقى ' + qs.length + ' لكل طالب.'; $('perA').value = String(qs.length); }
+      all.forEach(function (q, i3) { q.n = i3 + 1; });
+      var msg = 'ولّدت ' + all.length + ' من ' + want + ' سؤال.';
+      if (all.length < want) {
+        msg += ' المادة دي طلعت ' + all.length + ' سؤال بحد أقصى في اللفة دي — لو عايز أكتر وسّع المدى (مثلاً «الكتاب كله») أو دوس توليد تاني.';
+        $('genProg').textContent = 'ولّدت ' + all.length + ' من ' + want;
+      } else {
+        $('genProg').textContent = 'تم: ' + all.length + ' سؤال';
+      }
+      msg += ' راجعهم كلهم، وعدّل أو اشيل أي سؤال مش عاجبك قبل النشر.';
       $('extractMsg').textContent = msg;
-      draft = { count: qs.length, questions: qs, sliced: true };
+      draft = { count: all.length, questions: all, sliced: true };
       renderReview(draft);
     }).catch(function (e) {
-      b.disabled = false; b.textContent = 'ولّد أسئلة الفصل';
-      $('extractMsg').textContent = 'وقف التوليد: ' + String((e && e.message) || e) + '. جرّب تاني، أو جرّب فصل أقصر.';
+      b.disabled = false; b.textContent = 'ولّد الأسئلة';
+      $('genProg').textContent = '';
+      $('extractMsg').textContent = 'وقف التوليد: ' + String((e && e.message) || e) + '. جرّب تاني، أو جرّب مادة أقصر.';
     });
   };
 
   function renderReview(p) {
     $('reviewWrap').style.display = 'block';
-    var noAns = (p.questions || []).filter(function (q) { return q.a === null || q.a === undefined; }).length;
+    var noAns = (p.questions || []).filter(function (q) { return String(q.t || 'mcq') !== 'essay' && (q.a === null || q.a === undefined); }).length;
     var w = 'راجع كل سؤال وعدّل النص أو الإجابة الصح. ';
     if (noAns) { w += 'في ' + noAns + ' سؤال ملقيتلوش إجابة صح — لازم تحددها قبل النشر. '; }
     if (!p.sliced) { w += 'ملحوظة: مقدرتش ألاقي عنوان الفصل في الملف، فاستخرجت من الملف كله. '; }
     $('reviewWarn').textContent = w;
     var h = '';
     (p.questions || []).forEach(function (q, i) {
-      h += "<div class='q' data-i='" + i + "'><div class='qn'>سؤال " + (i + 1) + '</div>';
+      var tp = String(q.t || 'mcq');
+      var badge = tp === 'essay' ? " <span class='tag'>مقالي — تصححه بنفسك</span>" : (tp === 'tf' ? " <span class='tag'>صح وغلط</span>" : '');
+      h += "<div class='q' data-i='" + i + "' data-t='" + tp + "'><div class='qn'>سؤال " + (i + 1) + badge + '</div>';
       h += "<input type='text' data-f='q' value=\"" + esc(q.q).replace(/"/g, '&quot;') + "\">";
-      h += "<div class='opts'>";
-      q.o.forEach(function (o, j) {
-        h += "<div class='opt'><input type='radio' name='a" + i + "' data-f='a' value='" + j + "'" + (q.a === j ? ' checked' : '') + '>' +
-          "<input type='text' data-f='o' data-j='" + j + "' value=\"" + esc(o).replace(/"/g, '&quot;') + "\"></div>";
-      });
-      h += '</div>';
+      if (tp === 'essay') {
+        h += "<input type='text' data-f='k' placeholder='نقاط الإجابة النموذجية (تظهرلك إنت بس)' value=\"" + esc(q.k || '').replace(/"/g, '&quot;') + "\" style='margin-top:7px'>";
+      } else {
+        h += "<div class='opts'>";
+        (q.o || []).forEach(function (o, j) {
+          h += "<div class='opt'><input type='radio' name='a" + i + "' data-f='a' value='" + j + "'" + (q.a === j ? ' checked' : '') + '>' +
+            "<input type='text' data-f='o' data-j='" + j + "' value=\"" + esc(o).replace(/"/g, '&quot;') + "\"></div>";
+        });
+        h += '</div>';
+      }
       h += "<input type='text' data-f='e' placeholder='الشرح (اختياري)' value=\"" + esc(q.e || '').replace(/"/g, '&quot;') + "\" style='margin-top:7px'>";
       h += '</div>';
     });
@@ -573,15 +668,34 @@
         if (v) { opts.push(v); if (os[j].closest('.opt').querySelector("input[data-f='a']").checked) { a = opts.length - 1; } }
       }
       var e = n.querySelector("input[data-f='e']").value.trim();
-      out.push({ q: q, o: opts, a: a, e: e });
+      var tp = n.getAttribute('data-t') || 'mcq';
+      if (tp === 'essay') {
+        var kn = n.querySelector("input[data-f='k']");
+        out.push({ q: q, o: [], a: -1, t: 'essay', k: (kn ? kn.value.trim() : ''), e: e });
+        continue;
+      }
+      out.push({ q: q, o: opts, a: a, t: tp, e: e });
     }
     return out;
   }
 
   $('publishBtn').onclick = function () {
     var qs = collectReview();
-    var bad = qs.filter(function (q) { return q.q.length < 8 || q.o.length < 2 || !(q.a >= 0); });
+    var bad = qs.filter(function (q) {
+      if (String(q.t) === 'essay') { return q.q.length < 8; }
+      return q.q.length < 8 || q.o.length < 2 || !(q.a >= 0);
+    });
     if (bad.length) { $('pubMsg').textContent = 'في ' + bad.length + ' سؤال ناقص (نص أو اختيارات أو الإجابة الصح).'; return; }
+    var perRaw = String($('perA').value || '').replace(/[^\d]/g, '');
+    var perN = Number(perRaw);
+    if (perRaw && !(perN >= 5 && perN <= 50)) {
+      $('pubMsg').textContent = 'عدد الأسئلة لكل طالب لازم يكون من 5 لـ 50. اللي كتبته: ' + $('perA').value + '.';
+      return;
+    }
+    if (perN && perN > qs.length) {
+      $('pubMsg').textContent = 'عدد الأسئلة لكل طالب (' + perN + ') أكبر من عدد الأسئلة المتاحة (' + qs.length + '). قلّله أو ولّد أسئلة أكتر.';
+      return;
+    }
     var b = this; b.disabled = true; b.textContent = 'بنشر…';
     api('publish', {
       questions: qs,
