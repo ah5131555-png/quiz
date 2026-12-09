@@ -150,16 +150,16 @@
       if (ta) {
         ta.oninput = function () { S.ans[S.cur] = ta.value; progSend(); updSubmitLabel(); };
       }
-      return;
+    } else {
+      var h = '';
+      q.o.forEach(function (o, i) {
+        h += "<button class='opt" + (S.ans[S.cur] === i ? ' sel' : '') + "' data-i='" + i + "'><span class='ol'>" + ['أ', 'ب', 'ج', 'د', 'هـ'][i] + '</span>' + fmtCode(o) + '</button>';
+      });
+      $('opts').innerHTML = h;
+      Array.prototype.forEach.call($('opts').children, function (b) {
+        b.onclick = function () { S.ans[S.cur] = Number(b.dataset.i); render(); };
+      });
     }
-    var h = '';
-    q.o.forEach(function (o, i) {
-      h += "<button class='opt" + (S.ans[S.cur] === i ? ' sel' : '') + "' data-i='" + i + "'><span class='ol'>" + ['أ', 'ب', 'ج', 'د', 'هـ'][i] + '</span>' + fmtCode(o) + '</button>';
-    });
-    $('opts').innerHTML = h;
-    Array.prototype.forEach.call($('opts').children, function (b) {
-      b.onclick = function () { S.ans[S.cur] = Number(b.dataset.i); render(); };
-    });
     $('progfill').style.width = ((S.cur + 1) / S.qs.length * 100) + '%';
     $('prevBtn').style.visibility = S.cur === 0 ? 'hidden' : 'visible';
     $('nextBtn').style.visibility = S.cur === S.qs.length - 1 ? 'hidden' : 'visible';
