@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=IBM+Plex+Mono:wght@400&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css?v=2026-12-09-16">
+<link rel="stylesheet" href="app.css?v=2026-12-09-17">
 <title>Quiz</title>
 </head>
 <body>
@@ -29,6 +29,10 @@
     <div class="rule"><span class="rt">أسئلة عشوائية</span>الأسئلة مختلفة من طالب لطالب، وكلها من الكتاب.</div>
     <div class="rule warn"><span class="rt">تنبيه مهم</span>لو خرجت من صفحة الكويز لأي سبب — فتحت تطبيق تاني، قفلت الصفحة، أو نزلت من الشاشة — الكويز هيتقفل نهائي ومش هتعرف تدخل تاني.</div>
     <div class="rule"><span class="rt">التسليم نهائي</span>زرار "تسليم الكويز" بيسلّم إجاباتك فورًا وبيقفل الكويز نهائي — مفيش مراجعة ولا تعديل بعد الضغط.</div>
+    <div id="quizPick" style="display:none">
+      <div class="seglbl">\u0627\u062e\u062a\u0627\u0631 \u0627\u0644\u0643\u0648\u064a\u0632:</div>
+      <select id="quizSel2" style="width:100%;padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:#12263f;color:#eaf2ff;font-family:inherit;font-size:15px;font-weight:700"></select>
+    </div>
     <input type="text" id="name" placeholder="اكتب اسمك الثلاثي هنا" autocomplete="off">
     <div class="seglbl">اختار مجموعتك:</div>
     <div class="seg"><button type="button" class="segb" data-g="مجموعة 1">مجموعة 1</button><button type="button" class="segb" data-g="مجموعة 2">مجموعة 2</button></div>
@@ -78,7 +82,7 @@
 
   <div class="foot">مقرر نظم معلومات المؤسسات © م. أحمد حسام</div>
 </div>
-<script src="config.js?v=2026-12-09-16"></script>
-<script src="app.js?v=2026-12-09-16"></script>
+<script src="config.js?v=2026-12-09-17"></script>
+<script src="app.js?v=2026-12-09-17"></script>
 </body>
 </html>
