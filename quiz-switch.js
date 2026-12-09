@@ -82,6 +82,27 @@
       return '<option value="' + q.id + '">' + q.title + (q.live ? '' : ' — قديم') + '</option>';
     }).join('');
     sel.value = QUIZ;
+
+    var oldNote = document.getElementById('oldQuizNote');
+    if (!oldNote) {
+      oldNote = document.createElement('span');
+      oldNote.id = 'oldQuizNote';
+      oldNote.className = 'pill';
+      oldNote.style.cssText = 'display:none;color:var(--warn);font-weight:700';
+      oldNote.textContent = '\u062f\u0647 \u0643\u0648\u064a\u0632 \u0642\u062f\u064a\u0645 \u2014 \u0627\u0644\u0641\u062a\u062d \u0648\u0627\u0644\u0642\u0641\u0644 \u0639\u0644\u0649 \u0627\u0644\u0643\u0648\u064a\u0632 \u0627\u0644\u0634\u063a\u0627\u0644';
+    }
+    function guardClose() {
+      var cb = document.getElementById('closeBtn');
+      if (!cb || !cb.parentNode) { return; }
+      if (!oldNote.parentNode) { cb.parentNode.insertBefore(oldNote, cb); }
+      var sl = document.getElementById('quizSel');
+      var txt = (sl && sl.options && sl.selectedIndex >= 0) ? String(sl.options[sl.selectedIndex].text || '') : '';
+      var isLive = txt ? (txt.indexOf('\u0642\u062f\u064a\u0645') < 0) : list.some(function (x) { return x.id === QUIZ && x.live; });
+      oldNote.style.display = isLive ? 'none' : '';
+      cb.style.display = isLive ? '' : 'none';
+    }
+    guardClose();
+    if (!window.__oldGuard) { window.__oldGuard = setInterval(guardClose, 1500); }
     var isLiveNow = list.some(function (x) { return x.id === QUIZ && x.live; });
     var del = document.getElementById('quizDelBtn');
     if (!del) {
