@@ -502,7 +502,7 @@
       var msg = 'ولّدت ' + qs.length + ' سؤال من ' + (res.diag && (res.diag.chapters || []).length ? ('الفصل ' + (res.diag.chapters || []).map(function (c) { return c.no; }).join(' و')) : 'الكتاب') + '. راجعهم كلهم، وعدّل أو اشيل أي سؤال مش عاجبك قبل النشر.';
       if (wantN && wantN > qs.length) { msg += ' عدد الأسئلة لكل طالب أكبر من عدد الأسئلة المتاحة، فهيبقى ' + qs.length + ' لكل طالب.'; $('perA').value = String(qs.length); }
       $('extractMsg').textContent = msg;
-      draft = { count: qs.length, questions: qs };
+      draft = { count: qs.length, questions: qs, sliced: true };
       renderReview(draft);
     }).catch(function (e) {
       b.disabled = false; b.textContent = 'ولّد أسئلة الفصل';
