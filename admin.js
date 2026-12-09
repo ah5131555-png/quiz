@@ -13,7 +13,7 @@
     if (m) {
       TOK = m[1];
       try { localStorage.setItem(KEY_STORE, TOK); } catch (e) {}
-      try { history.replaceState(null, '', location.pathname + location.search); } catch (e2) {}
+      try { history.replaceState(null, '', location.pathname); } catch (e2) {}
       return;
     }
     try { TOK = localStorage.getItem(KEY_STORE) || ''; } catch (e3) { TOK = ''; }
