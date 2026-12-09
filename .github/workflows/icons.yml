@@ -1,0 +1,25 @@
+name: add-icons
+on:
+  push:
+    paths:
+      - 'icons.b64.txt'
+permissions:
+  contents: write
+jobs:
+  icons:
+    if: contains(github.event.head_commit.message, '[icons]')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: decode icons
+        run: |
+          base64 -d icons.b64.txt > /tmp/icons.tgz
+          tar -xzf /tmp/icons.tgz -C .
+          rm -f icons.b64.txt
+      - name: commit icons
+        run: |
+          git config user.name "quiz-site"
+          git config user.email "ah5131555@users.noreply.github.com"
+          git add -A
+          git commit -m "add app icons" || true
+          git push
