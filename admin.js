@@ -26,15 +26,33 @@
   })();
 
   var DEV = '';
+  function ckGet(n) { try { var m = document.cookie.match(new RegExp('(?:^|; )' + n + '=([^;]*)')); return m ? decodeURIComponent(m[1]) : ''; } catch (e) { return ''; } }
+  function ckSet(n, v) { try { document.cookie = n + '=' + encodeURIComponent(v) + ';path=/;max-age=63072000;SameSite=Lax'; } catch (e) {} }
   try {
-    DEV = localStorage.getItem('qz_dev') || '';
-    if (!DEV) { DEV = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); localStorage.setItem('qz_dev', DEV); }
-  } catch (e) { DEV = ''; }
+    DEV = localStorage.getItem('qz_dev') || ckGet('qz_dev') || '';
+    if (!DEV) { DEV = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+    localStorage.setItem('qz_dev', DEV);
+    ckSet('qz_dev', DEV);
+  } catch (e) { DEV = DEV || ''; }
   function showDevice() {
     try {
+      if (document.getElementById('devWall')) { return; }
       var w = document.createElement('div');
+      w.id = 'devWall';
       w.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#0d1f33;color:#eef1f6;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:28px;font-family:inherit';
-      w.innerHTML = '<div style="font-size:20px;font-weight:800;margin-bottom:10px">الصفحة دي مش متاحة</div><div style="font-size:14px;line-height:1.9;color:#b6c4d6">اللوحة مربوطة بتليفون م. أحمد بس. لو ده تليفونه، كلّمه وهيشتغل من عنده في ثانية.</div>';
+      w.innerHTML = '<div style="font-size:20px;font-weight:800;margin-bottom:10px">الصفحة دي مش متاحة</div><div style="font-size:14px;line-height:1.9;color:#b6c4d6;margin-bottom:18px">اللوحة مربوطة بتليفون م. أحمد بس.</div>';
+      var ub = document.createElement('button');
+      ub.type = 'button';
+      ub.textContent = 'ده تليفوني — افتح اللوحة';
+      ub.style.cssText = 'padding:14px 22px;border-radius:14px;border:0;background:#dcbc73;color:#101c2c;font-weight:800;font-size:16px;font-family:inherit';
+      ub.onclick = function () {
+        ub.disabled = true; ub.textContent = 'بفتح…';
+        api('devReset').then(function (r) {
+          if (r && r.ok) { location.reload(); return; }
+          ub.disabled = false; ub.textContent = 'مش قادر أفتح — جرّب تاني';
+        }).catch(function () { ub.disabled = false; ub.textContent = 'مش قادر أفتح — جرّب تاني'; });
+      };
+      w.appendChild(ub);
       document.body.appendChild(w);
     } catch (e2) {}
   }
