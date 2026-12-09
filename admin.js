@@ -5,6 +5,7 @@
 
   var EXEC = (window.QZ_EXEC || '').trim();
   var KEY_STORE = 'qz_admin_k';
+  var CACHE_KEY = 'qz_board_cache';
   var TOK = '';
 
   (function readKey() {
@@ -100,8 +101,17 @@
     return h;
   }
 
-  function render(d) {
+  function render(d, fromCache) {
     var rows = (d.rows || []).filter(function (r) { return !pendingDel[r.attempt]; });
+    var sig = JSON.stringify(rows) + (d.closed ? '1' : '0');
+    if (!fromCache && sig === window.__sig) {
+      $('lastup').textContent = d.now ? ('آخر تحديث: ' + t(d.now)) : '';
+      return;
+    }
+    window.__sig = sig;
+    if (!fromCache) {
+      try { localStorage.setItem(CACHE_KEY, JSON.stringify({ rows: rows, closed: !!d.closed, now: d.now || Math.floor(Date.now() / 1000) })); } catch (e0) {}
+    }
     var html = rows.map(rowHtml).join('');
     $('list').innerHTML = html || "<div class='empty'>لا يوجد طلاب دخلوا بعد</div>";
     $('count').textContent = 'عدد الداخلين: ' + rows.filter(function (r) { return r.status !== 'blocked' && r.status !== 'allowed'; }).length;
@@ -394,6 +404,16 @@
   };
 
   /* ---------------- boot ---------------- */
+  (function paintCache() {
+    try {
+      var raw = localStorage.getItem(CACHE_KEY);
+      if (!raw) { return; }
+      var c = JSON.parse(raw);
+      if (!c || !c.rows || !c.rows.length) { return; }
+      render({ rows: c.rows, closed: c.closed, now: c.now }, true);
+      $('lastup').textContent = '';
+    } catch (e) {}
+  })();
   load();
   nextPoll(1000);
 })();
