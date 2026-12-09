@@ -66,6 +66,7 @@ textarea{min-height:64px;resize:vertical}
 .q input[type=text]{font-size:13.5px;padding:8px 10px}
 .warnbox{background:rgba(255,209,102,.12);border:1px solid var(--warn);color:var(--warn);border-radius:10px;padding:8px 11px;font-size:12.5px;margin-bottom:10px;line-height:1.8}
 .okbox{background:rgba(127,212,161,.12);border:1px solid var(--ok);color:var(--ok);border-radius:10px;padding:8px 11px;font-size:12.5px;margin-bottom:10px;line-height:1.8}
+.tag.carry{background:rgba(255,209,102,.16);color:var(--warn);border-color:var(--warn);margin-inline-start:6px}
 </style>
 </head>
 <body>
@@ -88,6 +89,7 @@ textarea{min-height:64px;resize:vertical}
       <div class="tools">
         <span class="pill" id="quizNow" style="display:none"></span>
         <span class="pill" id="count"></span>
+        <span class="pill" id="carryTag" style="display:none;color:var(--warn);font-weight:700"></span>
         <span class="pill" id="lastup"></span>
         <button class="btn red" id="closeBtn">اقفل الكويز دلوقتي</button>
         <span class="pill" id="closedTag" style="display:none;color:var(--bad);font-weight:700">الكويز مقفول</span>
@@ -155,10 +157,10 @@ textarea{min-height:64px;resize:vertical}
 <script>
 (function(){document.addEventListener('gesturestart',function(e){e.preventDefault();},false);document.addEventListener('gesturechange',function(e){e.preventDefault();},false);document.addEventListener('gestureend',function(e){e.preventDefault();},false);document.addEventListener('dblclick',function(e){e.preventDefault();},{passive:false});})();
 </script>
-<script>window.QZ_ADMIN_BUILD='2026-12-09-09';</script>
-<script src="config.js?v=2026-12-09-09"></script>
-<script src="quiz-switch.js?v=2026-12-09-09"></script>
-<script src="admin.js?v=2026-12-09-09"></script>
+<script>window.QZ_ADMIN_BUILD='2026-12-09-10';</script>
+<script src="config.js?v=2026-12-09-10"></script>
+<script src="quiz-switch.js?v=2026-12-09-10"></script>
+<script src="admin.js?v=2026-12-09-10"></script>
 <script>
 (function(){
   var b = window.QZ_ADMIN_BUILD;
