@@ -570,3 +570,73 @@
   loadMeta();
   resumePending();
 })();
+
+/* ---- نتيجتي: read-only look at a student's own result on this phone ---- */
+(function () {
+  function ready(fn) { if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', fn); } else { fn(); } }
+  function did() { try { return localStorage.getItem('quiz_did') || ''; } catch (e) { return ''; } }
+  function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  ready(function () {
+    var host = document.getElementById('s-start');
+    if (!host) { return; }
+    var btn = document.createElement('button');
+    btn.id = 'myResultBtn';
+    btn.type = 'button';
+    btn.textContent = 'نتيجتي';
+    btn.style.cssText = 'margin-top:12px;width:100%;padding:12px;border-radius:12px;border:1px solid rgba(220,188,115,.5);background:rgba(255,255,255,.06);color:#dcbc73;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer';
+    host.appendChild(btn);
+
+    var wrap = document.createElement('div');
+    wrap.id = 'myResWrap';
+    wrap.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#0b1f3a;color:#f3ead3;display:none;flex-direction:column;padding:18px;overflow-y:auto;font-family:inherit';
+    wrap.innerHTML =
+      '<div style="font-size:19px;font-weight:700;color:#dcbc73;margin-bottom:6px">نتيجتي</div>' +
+      '<div style="font-size:13px;color:#b6c4d6;line-height:1.9;margin-bottom:12px">اكتب اسمك زي ما كتبته وقت الكويز. النتيجة تظهر بس على الموبايل اللي عملت بيه الكويز.</div>' +
+      '<input id="myResName" type="text" placeholder="الاسم الثلاثي" style="width:100%;padding:12px;border-radius:10px;border:1px solid rgba(220,188,115,.35);background:rgba(255,255,255,.06);color:#f3ead3;font-family:inherit;font-size:15px">' +
+      '<button id="myResGo" type="button" style="margin-top:12px;width:100%;padding:12px;border-radius:10px;border:0;background:#dcbc73;color:#1b2430;font-family:inherit;font-size:15px;font-weight:700">اعرض نتيجتي</button>' +
+      '<div id="myResMsg" style="margin-top:12px;font-size:13.5px;color:#ffd166;line-height:1.9"></div>' +
+      '<div id="myResOut" style="margin-top:6px;font-size:13.5px;line-height:2"></div>' +
+      '<button id="myResBack" type="button" style="margin-top:18px;width:100%;padding:12px;border-radius:10px;border:1px solid rgba(220,188,115,.5);background:transparent;color:#dcbc73;font-family:inherit;font-size:15px;font-weight:700">رجوع</button>';
+    document.body.appendChild(wrap);
+
+    var inp = wrap.querySelector('#myResName');
+    var msg = wrap.querySelector('#myResMsg');
+    var out = wrap.querySelector('#myResOut');
+    var go = wrap.querySelector('#myResGo');
+
+    btn.onclick = function () { wrap.style.display = 'flex'; msg.textContent = ''; out.innerHTML = ''; inp.focus(); };
+    wrap.querySelector('#myResBack').onclick = function () { wrap.style.display = 'none'; };
+
+    go.onclick = function () {
+      var n = String(inp.value || '').trim();
+      if (n.length < 2) { msg.textContent = 'اكتب اسمك الأول.'; return; }
+      go.disabled = true; go.textContent = 'بجيب نتيجتك…'; msg.textContent = ''; out.innerHTML = '';
+      fetch(window.QZ_EXEC, {
+        method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'myresult', name: n, did: did() }),
+        redirect: 'follow', cache: 'no-store'
+      }).then(function (r) { return r.json(); }).then(function (d) {
+        go.disabled = false; go.textContent = 'اعرض نتيجتي';
+        if (!d || !d.ok) { msg.textContent = (d && d.error) || 'مش قادر أجيب النتيجة دلوقتي.'; return; }
+        var h = '<div style="background:rgba(255,255,255,.06);border:1px solid rgba(220,188,115,.35);border-radius:12px;padding:12px;margin-bottom:10px">' +
+          '<div style="font-size:15px;font-weight:700;margin-bottom:4px">' + esc(d.name) + '</div>' +
+          '<div style="font-size:17px;font-weight:700;color:#7fd4a1">' + d.score + ' / ' + d.total + '</div></div>';
+        if (d.wrong && d.wrong.length) {
+          h += '<div style="color:#b6c4d6;margin-bottom:6px">الأسئلة اللي غلطت فيها:</div>';
+          d.wrong.forEach(function (w) {
+            h += '<div style="border-top:1px solid rgba(220,188,115,.2);padding:8px 0">' +
+              '<div style="color:#dcbc73;font-size:12.5px">سؤال ' + w.n + '</div>' +
+              '<div>اخترت: ' + esc(w.yours || 'لم يجب') + '</div>' +
+              '<div style="color:#7fd4a1">الصح: ' + esc(w.right) + '</div></div>';
+          });
+        } else if (d.wrong && !d.wrong.length) {
+          h += '<div style="color:#7fd4a1">كل الأسئلة صح.</div>';
+        }
+        out.innerHTML = h;
+      }).catch(function () {
+        go.disabled = false; go.textContent = 'اعرض نتيجتي';
+        msg.textContent = 'مشكلة في الاتصال، جرّب تاني.';
+      });
+    };
+  });
+})();
