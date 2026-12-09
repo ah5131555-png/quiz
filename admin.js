@@ -373,52 +373,136 @@
     return s2;
   }
 
-  $('extractBtn').onclick = function () {
-    var f = $('pdfFile').files && $('pdfFile').files[0];
-    var ch = $('chNo').value.trim();
-    if (!f) { $('extractMsg').textContent = 'اختار ملف PDF الأول.'; return; }
-    if (!ch) { $('extractMsg').textContent = 'اكتب رقم الفصل الأول.'; return; }
-    if (f.size > 12 * 1024 * 1024) { $('extractMsg').textContent = 'الملف كبير — الحد 12 ميجا.'; return; }
-    var b = this; b.disabled = true; b.textContent = 'بيقرأ الملف…';
-    $('extractMsg').textContent = 'بنرفع الملف ونقرأه…';
+  /* ---- books library ---- */
+  var BOOKS = [];
+  function bookById(id) {
+    for (var i = 0; i < BOOKS.length; i++) { if (BOOKS[i].id === id) { return BOOKS[i]; } }
+    return null;
+  }
+  function renderBooks() {
+    var sel = $('bookSel');
+    if (!BOOKS.length) {
+      sel.innerHTML = '<option value="">مفيش كتب محفوظة لسه</option>';
+      $('bookInfo').textContent = 'ارفع كتاب من تحت وهو يفضل محفوظ عندك.';
+      return;
+    }
+    sel.innerHTML = BOOKS.map(function (b) {
+      return '<option value="' + b.id + '">' + esc(b.name) + '</option>';
+    }).join('');
+    var keep = '';
+    try { keep = localStorage.getItem('qz_book') || ''; } catch (e) {}
+    if (keep && bookById(keep)) { sel.value = keep; }
+    showBook();
+  }
+  function showBook() {
+    var b = bookById($('bookSel').value);
+    if (!b) { $('bookInfo').textContent = ''; return; }
+    var chs = b.chapters || [];
+    var txt = 'الفصول: ' + chs.length + ' · حوالي ' + Math.round((b.chars || 0) / 1000) + ' ألف حرف';
+    if (chs.length) {
+      txt += '<br>' + chs.slice(0, 8).map(function (c) { return 'الفصل ' + c.no + (c.page ? (' (ص ' + c.page + ')') : ''); }).join(' · ');
+      if (chs.length > 8) { txt += ' …'; }
+    }
+    $('bookInfo').innerHTML = txt;
+    try { localStorage.setItem('qz_book', b.id); } catch (e) {}
+  }
+  function loadBooks() {
+    return api('books').then(function (r) {
+      if (r && r.ok && r.list) { BOOKS = r.list; renderBooks(); }
+    }).catch(function () {});
+  }
+  $('bookSel').onchange = showBook;
+
+  $('bookAddBtn').onclick = function () {
+    var f = $('bookFile').files && $('bookFile').files[0];
+    var nm = ($('bookName').value || '').trim() || (f ? f.name.replace(/\.pdf$/i, '') : '');
+    if (!f) { $('bookMsg').textContent = 'اختار ملف PDF الأول.'; return; }
+    if (f.size > 25 * 1024 * 1024) { $('bookMsg').textContent = 'الملف كبير — الحد 25 ميجا.'; return; }
+    var b = this; b.disabled = true; b.textContent = 'بنحفظ الكتاب…';
+    $('bookMsg').textContent = 'بنقرا الكتاب ونحفظه — الكتاب الكبير ممكن ياخد دقيقتين. سيب الصفحة مفتوحة.';
     var fr = new FileReader();
     fr.onload = function () {
       var b64 = String(fr.result || '').split(',')[1] || '';
-      api('pdfText', { name: f.name, data: b64 }).then(function (r) {
-        if (!r || !r.ok) {
-          b.disabled = false; b.textContent = 'اقرأ الملف واستخرج أسئلة الفصل';
-          $('extractMsg').textContent = 'مش قادر أقرا الملف: ' + ((r && (r.error || r.detail)) || 'خطأ');
-          return;
-        }
-        $('extractMsg').textContent = 'اتقرأ ' + r.len + ' حرف — بنستخرج الأسئلة…';
-        var wantGen = Math.max(20, Number($('perA').value.trim()) || 0);
-        return api('pdfParse', { text: r.text, chapter: ch, genCount: wantGen }).then(function (p) {
-          b.disabled = false; b.textContent = 'اقرأ الملف واستخرج أسئلة الفصل';
-          if (!p || !p.ok) { $('extractMsg').textContent = 'مش قادر أستخرج الأسئلة.' + ((p && p.error) ? (' (' + p.error + ')') : ''); return; }
-          prefillTitle(p, ch);
-          if (!p.count) {
-            $('extractMsg').textContent = whyEmpty(p, ch);
-            return;
-          }
-          draft = p;
-          var wantN = Number($('perA').value.trim()) || 0;
-          var msgN = (p.gen && p.gen.made)
-            ? ('مفيش أسئلة جاهزة في الكتاب، فولّدت ' + p.count + ' سؤال من محتوى الفصل. راجعهم كلهم، وعدّل أو اشيل أي سؤال مش عاجبك قبل النشر.')
-            : ('لقيت ' + p.count + ' سؤال في الفصل ' + ch + '. راجعهم تحت.');
-          if (wantN && wantN > p.count) {
-            msgN += ' الفصل فيه ' + p.count + ' سؤال بس، فالكويز هيبقى ' + p.count + ' لكل طالب.';
-            $('perA').value = String(p.count);
-          }
-          $('extractMsg').textContent = msgN;
-          renderReview(p);
-        });
-      }).catch(function () {
-        b.disabled = false; b.textContent = 'اقرأ الملف واستخرج أسئلة الفصل';
-        $('extractMsg').textContent = 'مشكلة في الاتصال.';
-      });
+      api('bookAdd', { name: nm, data: b64 }).then(function (r) {
+        b.disabled = false; b.textContent = 'احفظ الكتاب في مكتبتي';
+        if (!r || !r.ok) { $('bookMsg').textContent = 'مش قادر أحفظ الكتاب: ' + ((r && r.error) || 'خطأ'); return; }
+        $('bookMsg').textContent = 'اتحفظ: ' + (r.book.name || nm) + ' — ' + (r.book.chapters || []).length + ' فصل.';
+        $('bookFile').value = ''; $('bookName').value = '';
+        loadBooks();
+      }).catch(function () { b.disabled = false; b.textContent = 'احفظ الكتاب في مكتبتي'; $('bookMsg').textContent = 'مشكلة في الاتصال — الكتاب الكبير محتاج نت ثابت.'; });
     };
-    fr.onerror = function () { b.disabled = false; b.textContent = 'اقرأ الملف واستخرج أسئلة الفصل'; $('extractMsg').textContent = 'مش قادر أقرا الملف من الجهاز.'; };
+    fr.onerror = function () { b.disabled = false; b.textContent = 'احفظ الكتاب في مكتبتي'; $('bookMsg').textContent = 'مش قادر أقرا الملف من الجهاز.'; };
     fr.readAsDataURL(f);
+  };
+
+  $('bookDelBtn').onclick = function () {
+    var bk = bookById($('bookSel').value);
+    if (!bk) { $('bookMsg').textContent = 'مفيش كتاب مختار.'; return; }
+    if (!confirm('تمسح «' + bk.name + '» من مكتبتك؟ الكويزات اللي عملتها منه مش هتتأثر.')) { return; }
+    var b = this; b.disabled = true;
+    api('bookDel', { id: bk.id }).then(function (r) {
+      b.disabled = false;
+      if (r && r.ok) { $('bookMsg').textContent = 'اتمسح.'; loadBooks(); }
+      else { $('bookMsg').textContent = 'مش قادر أمسحه.'; }
+    }).catch(function () { b.disabled = false; $('bookMsg').textContent = 'مشكلة في الاتصال.'; });
+  };
+
+  function dedupeQs(list) {
+    var seen = {}, out = [];
+    for (var i = 0; i < list.length; i++) {
+      var q = list[i];
+      var k = String(q.q || '').replace(/[^\u0621-\u064Aa-z0-9 ]/g, '').replace(/\s+/g, ' ').slice(0, 80);
+      if (!k || seen[k]) { continue; }
+      seen[k] = 1;
+      q.n = out.length + 1;
+      out.push(q);
+    }
+    return out;
+  }
+
+  $('extractBtn').onclick = function () {
+    var bk = bookById($('bookSel').value);
+    var ch = ($('chNo').value || '').trim();
+    if (!bk) { $('extractMsg').textContent = 'اختار كتاب من المكتبة الأول — لو مفيش، ارفع كتاب من كارت «مكتبة الكتب».'; return; }
+    if (!ch) { $('extractMsg').textContent = 'اكتب الفصل أو مدى الفصول.'; return; }
+    var b = this; b.disabled = true; b.textContent = 'بنولّد الأسئلة…';
+    var want = Math.max(20, Number($('perA').value.trim()) || 0);
+    var all = [], k = 0, total = 1, diag = null, first = true;
+    function step() {
+      $('extractMsg').textContent = 'بنولّد الأسئلة من ' + bk.name + ' — جزء ' + (k + 1) + ' من ' + total + '…';
+      return api('bookGen', { bookId: bk.id, chapter: ch, chunkIndex: k, want: want }).then(function (r) {
+        if (!r || !r.ok) { throw new Error((r && r.error) || 'gen'); }
+        if (first) {
+          first = false;
+          diag = r.diag || null;
+          if (!r.sliced) { return { sliced: false, diag: diag }; }
+          total = r.totalChunks || 1;
+        }
+        all = all.concat(r.questions || []);
+        k++;
+        if (k < total) { return step(); }
+        return { sliced: true, diag: diag };
+      });
+    }
+    step().then(function (res) {
+      b.disabled = false; b.textContent = 'ولّد أسئلة الفصل';
+      if (!res || !res.sliced) {
+        $('extractMsg').textContent = whyEmpty({ sliced: false, diag: res && res.diag }, ch);
+        return;
+      }
+      var qs = dedupeQs(all);
+      prefillTitle({ diag: res.diag }, ch);
+      if (!qs.length) { $('extractMsg').textContent = whyEmpty({ sliced: true, diag: res.diag, sliceInfo: null, gen: { made: 0 } }, ch); return; }
+      var wantN = Number($('perA').value.trim()) || 0;
+      var msg = 'ولّدت ' + qs.length + ' سؤال من ' + (res.diag && (res.diag.chapters || []).length ? ('الفصل ' + (res.diag.chapters || []).map(function (c) { return c.no; }).join(' و')) : 'الكتاب') + '. راجعهم كلهم، وعدّل أو اشيل أي سؤال مش عاجبك قبل النشر.';
+      if (wantN && wantN > qs.length) { msg += ' عدد الأسئلة لكل طالب أكبر من عدد الأسئلة المتاحة، فهيبقى ' + qs.length + ' لكل طالب.'; $('perA').value = String(qs.length); }
+      $('extractMsg').textContent = msg;
+      draft = { count: qs.length, questions: qs };
+      renderReview(draft);
+    }).catch(function (e) {
+      b.disabled = false; b.textContent = 'ولّد أسئلة الفصل';
+      $('extractMsg').textContent = 'وقف التوليد: ' + String((e && e.message) || e) + '. جرّب تاني، أو جرّب فصل أقصر.';
+    });
   };
 
   function renderReview(p) {
@@ -522,6 +606,7 @@
     } catch (e) {}
   })();
   load();
+  loadBooks();
   nextPoll(1000);
 })();
 
