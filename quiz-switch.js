@@ -94,6 +94,48 @@
       tools.insertBefore(del, sel.nextSibling);
     }
     del.style.display = (list.length > 1 && !isLiveNow) ? 'inline-block' : 'none';
+    var ren = document.getElementById('quizRenBtn');
+    if (!ren) {
+      ren = document.createElement('button');
+      ren.id = 'quizRenBtn';
+      ren.type = 'button';
+      ren.textContent = '\u270e';
+      ren.title = '\u063a\u064a\u0651\u0631 \u0627\u0633\u0645 \u0627\u0644\u0643\u0648\u064a\u0632';
+      ren.style.cssText = 'margin-inline-start:6px;padding:5px 10px;border-radius:10px;border:1px solid rgba(220,188,115,.55);background:transparent;color:#dcbc73;font-weight:800;font-size:15px;cursor:pointer';
+      tools.insertBefore(ren, sel.nextSibling);
+    }
+    ren.onclick = function () {
+      var box = document.getElementById('quizRenBox');
+      if (box) { box.parentNode.removeChild(box); }
+      var cur = (sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].textContent : '').replace(' \u2014 \u0642\u062f\u064a\u0645', '');
+      box = document.createElement('div');
+      box.id = 'quizRenBox';
+      box.style.cssText = 'display:flex;gap:6px;align-items:center;margin-top:8px;flex-wrap:wrap';
+      var inp = document.createElement('input');
+      inp.type = 'text'; inp.value = cur; inp.maxLength = 120;
+      inp.style.cssText = 'flex:1;min-width:160px;padding:9px 11px;border-radius:10px;border:1px solid rgba(220,188,115,.5);background:rgba(255,255,255,.06);color:#f3ead3;font-family:inherit;font-size:14px';
+      var ok = document.createElement('button');
+      ok.type = 'button'; ok.textContent = '\u062d\u0641\u0638';
+      ok.style.cssText = 'padding:9px 16px;border-radius:10px;border:0;background:#dcbc73;color:#101c2c;font-weight:800;font-family:inherit;font-size:14px;cursor:pointer';
+      var no = document.createElement('button');
+      no.type = 'button'; no.textContent = '\u0625\u0644\u063a\u0627\u0621';
+      no.style.cssText = 'padding:9px 12px;border-radius:10px;border:1px solid rgba(220,188,115,.4);background:transparent;color:#b6c4d6;font-family:inherit;font-size:14px;cursor:pointer';
+      no.onclick = function () { if (box.parentNode) { box.parentNode.removeChild(box); } };
+      ok.onclick = function () {
+        var t = (inp.value || '').replace(/\s+/g, ' ').trim();
+        if (t.length < 2) { inp.style.borderColor = '#ff8a8a'; return; }
+        ok.disabled = true; ok.textContent = '\u0628\u062d\u0641\u0638\u2026';
+        post({ action: 'quizRename', id: QUIZ, title: t }).then(function (r) {
+          if (r && r.ok) { location.reload(); return; }
+          ok.disabled = false; ok.textContent = '\u062d\u0641\u0638';
+          var e = (r && r.error) || '';
+          alert(e === 'not_found' ? '\u0645\u0634 \u0644\u0627\u0642\u064a \u0627\u0644\u0643\u0648\u064a\u0632 \u062f\u0647.' : (e === 'short' ? '\u0627\u0644\u0627\u0633\u0645 \u0642\u0635\u064a\u0631 \u0623\u0648\u064a.' : '\u0645\u0634 \u0642\u0627\u062f\u0631 \u0623\u063a\u064a\u0651\u0631 \u0627\u0644\u0627\u0633\u0645 \u062f\u0644\u0648\u0642\u062a\u064a.'));
+        }).catch(function () { ok.disabled = false; ok.textContent = '\u062d\u0641\u0638'; alert('\u0645\u0634\u0643\u0644\u0629 \u0641\u064a \u0627\u0644\u0627\u062a\u0635\u0627\u0644.'); });
+      };
+      box.appendChild(inp); box.appendChild(ok); box.appendChild(no);
+      if (sel.parentNode) { sel.parentNode.insertBefore(box, sel.nextSibling); }
+      try { inp.focus(); inp.select(); } catch (e) {}
+    };
     del.onclick = function () {
       post({ action: 'quizDeletePreview', id: QUIZ }).then(function (pv) {
         if (!pv || !pv.ok) { alert('مش قادر أقرا الكويز ده.'); return; }
