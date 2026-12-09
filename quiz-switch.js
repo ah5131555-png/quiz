@@ -82,6 +82,32 @@
       return '<option value="' + q.id + '">' + q.title + (q.live ? '' : ' — قديم') + '</option>';
     }).join('');
     sel.value = QUIZ;
+    var isLiveNow = list.some(function (x) { return x.id === QUIZ && x.live; });
+    var del = document.getElementById('quizDelBtn');
+    if (!del) {
+      del = document.createElement('button');
+      del.id = 'quizDelBtn';
+      del.type = 'button';
+      del.textContent = '\u00d7';
+      del.title = 'احذف الكويز ده';
+      del.style.cssText = 'margin-inline-start:6px;padding:5px 12px;border-radius:10px;border:1px solid rgba(255,120,120,.55);background:transparent;color:#ff9b9b;font-weight:800;font-size:15px;cursor:pointer';
+      tools.insertBefore(del, sel.nextSibling);
+    }
+    del.style.display = (list.length > 1 && !isLiveNow) ? 'inline-block' : 'none';
+    del.onclick = function () {
+      post({ action: 'quizDeletePreview', id: QUIZ }).then(function (pv) {
+        if (!pv || !pv.ok) { alert('مش قادر أقرا الكويز ده.'); return; }
+        var msg = 'هتحذف «' + pv.title + '» خالص؟\nهيتشال الكويز وأسئلته من عندك، و' + pv.attempts + ' نتيجة طالب هتتشال من اللوحة معاه.\nمفيش رجوع بعد كده.';
+        if (!confirm(msg)) { return; }
+        post({ action: 'quizDelete', id: QUIZ }).then(function (r) {
+          if (r && r.ok) { lsd(QK); alert('اتحذف: ' + (r.title || '') + ' — اتشال ' + r.attempts + ' نتيجة.'); location.reload(); return; }
+          var e = (r && r.error) || '';
+          if (e === 'live_quiz') { alert('الكويز ده هو المفتوح دلوقتي — اقفله الأول من اللوحة، وبعدين احذفه.'); }
+          else if (e === 'last_quiz') { alert('ده آخر كويز عندك — مينفعش يتحذف.'); }
+          else { alert('مش قادر أحذف: ' + e); }
+        }).catch(function () { alert('مشكلة في الاتصال.'); });
+      }).catch(function () { alert('مشكلة في الاتصال.'); });
+    };
     var isLive = list.some(function (q) { return q.id === QUIZ && q.live; });
     var cb = document.getElementById('closeBtn');
     if (cb) { cb.style.display = isLive ? '' : 'none'; }
