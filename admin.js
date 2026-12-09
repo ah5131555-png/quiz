@@ -1,0 +1,399 @@
+/* لوحة تحكم الكويز — admin PWA (his alone).
+   The key lives in this device's storage; it is never in the student app. */
+(function () {
+  'use strict';
+
+  var EXEC = (window.QZ_EXEC || '').trim();
+  var KEY_STORE = 'qz_admin_k';
+  var TOK = '';
+
+  (function readKey() {
+    var h = String(location.hash || '');
+    var m = h.match(/[#&]k=([A-Za-z0-9_-]{8,})/);
+    if (m) {
+      TOK = m[1];
+      try { localStorage.setItem(KEY_STORE, TOK); } catch (e) {}
+      try { history.replaceState(null, '', location.pathname + location.search); } catch (e2) {}
+      return;
+    }
+    try { TOK = localStorage.getItem(KEY_STORE) || ''; } catch (e3) { TOK = ''; }
+  })();
+
+  var $ = function (id) { return document.getElementById(id); };
+  if (!TOK) { $('denied').style.display = 'block'; return; }
+  $('app').style.display = 'block';
+
+  function api(action, payload) {
+    var body = Object.assign({ action: action, admin: TOK }, payload || {});
+    return fetch(EXEC, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(body),
+      redirect: 'follow',
+      cache: 'no-store'
+    }).then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); });
+  }
+
+  function t(ts) {
+    if (!ts) return '—';
+    try {
+      return new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(new Date(ts * 1000));
+    } catch (e) { return '—'; }
+  }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  /* ---------------- tabs ---------------- */
+  $('tabLive').onclick = function () { setTab('live'); };
+  $('tabQuiz').onclick = function () { setTab('quiz'); };
+  function setTab(which) {
+    var live = which === 'live';
+    $('tabLive').classList.toggle('on', live);
+    $('tabQuiz').classList.toggle('on', !live);
+    $('paneLive').style.display = live ? 'block' : 'none';
+    $('paneQuiz').style.display = live ? 'none' : 'block';
+    if (!live) { loadMeta(); }
+  }
+
+  /* ---------------- live board ---------------- */
+  var reqSeq = 0, fails = 0, inflightAt = 0, seen = null, pendingDel = {}, detOpen = null, detData = {}, armId = '', armAt = 0;
+  var OL = ['أ', 'ب', 'ج', 'د', 'هـ'];
+
+  function progTxt(r) {
+    if (r.status === 'locked') {
+      if (!r.prog || !r.prog.cur) return 'اتقفل قبل ما نسجّل التقدّم';
+      var l = 'وقف عند سؤال ' + r.prog.cur + ' من ' + (r.perAttempt || 15);
+      if (r.prog.sel >= 0) l += ' · اختار ' + (OL[r.prog.sel] || '');
+      return l;
+    }
+    if (r.status !== 'active') return '—';
+    if (!r.prog || !r.prog.cur) return 'لسه بادئ';
+    var s = 'سؤال ' + r.prog.cur + ' من ' + (r.perAttempt || 15);
+    s += (r.prog.sel >= 0 ? (' · اختار ' + (OL[r.prog.sel] || '')) : ' · لسه مختارش');
+    s += ' · جاوب ' + r.prog.answered;
+    return s;
+  }
+
+  var LBL = { active: 'داخل الكويز', locked: 'اتقفل', submitted: 'سلّم', expired: 'انتهى الوقت', blocked: 'موقوف', allowed: 'مسموح بالدخول' };
+
+  function rowHtml(r) {
+    var h = "<div class='card' data-a='" + r.attempt + "'>";
+    h += "<div class='row'><div><div class='nm'>" + esc(r.name) +
+      "<span class='tag st-" + r.status + "'>" + (LBL[r.status] || r.status) + '</span></div>';
+    if (r.devId) {
+      h += "<div class='dev'>" + esc(r.devId) + (r.dev ? ' · ' + esc(r.dev) : '') + (r.devIp ? ' · ' + esc(r.devIp) : '') + '</div>';
+    }
+    h += '</div><div class="pill">' + (r.status === 'submitted' ? (r.score + ' / ' + r.total) : '') + '</div></div>';
+    if (r.fpN) { h += "<div class='fp'>⚠ نفس الشبكة/نوع الموبايل مع " + esc(r.fpN) + ' طالب</div>'; }
+    if (r.cheat) { h += "<div class='cheat'>غش محتمل<div class='cheatw'>" + esc(r.cheatWhy) + '</div></div>'; }
+    h += "<div class='meta'>" + esc(r.group || '—') + ' · ' + progTxt(r) +
+      '<br>بدأ ' + t(r.started) + (r.finished ? (' · انتهى ' + t(r.finished)) : '') +
+      (r.why ? (' · ' + esc(r.why)) : '') + (r.resumeUntil ? ' · مسموح بالاستكمال' : '') + '</div>';
+    if (r.note) { h += "<div class='note'>رسالة الطالب: " + esc(r.note) + '</div>'; }
+    h += "<div class='tools' style='margin-top:9px'>";
+    if (r.status === 'blocked') { h += "<button class='btn green sm' data-act='allow' data-a='" + r.attempt + "'>اسمح بالدخول</button>"; }
+    h += "<button class='btn sm' data-act='del' data-a='" + r.attempt + "'>فتح/حذف</button>";
+    h += "<button class='btn sm' data-act='det' data-a='" + r.attempt + "'>الأخطاء</button>";
+    h += "<button class='btn sm' data-act='res' data-a='" + r.attempt + "'>استكمال</button>";
+    h += '</div></div>';
+    return h;
+  }
+
+  function render(d) {
+    var rows = (d.rows || []).filter(function (r) { return !pendingDel[r.attempt]; });
+    var html = rows.map(rowHtml).join('');
+    $('list').innerHTML = html || "<div class='empty'>لا يوجد طلاب دخلوا بعد</div>";
+    $('count').textContent = 'عدد الداخلين: ' + rows.filter(function (r) { return r.status !== 'blocked' && r.status !== 'allowed'; }).length;
+    $('lastup').textContent = d.now ? ('آخر تحديث: ' + t(d.now)) : '';
+    window.__closed = !!d.closed;
+    renderClose();
+    restoreDet();
+    scrollNew(rows);
+  }
+
+  function renderClose() {
+    var b = $('closeBtn');
+    b.textContent = window.__closed ? 'افتح الكويز' : 'اقفل الكويز دلوقتي';
+    b.className = 'btn ' + (window.__closed ? 'green' : 'red');
+    $('closedTag').style.display = window.__closed ? 'inline' : 'none';
+  }
+
+  function scrollNew(rows) {
+    if (!seen) { seen = {}; rows.forEach(function (r) { seen[r.attempt] = 1; }); return; }
+    var fresh = [];
+    rows.forEach(function (r) { if (!seen[r.attempt]) fresh.push(r.attempt); seen[r.attempt] = 1; });
+    if (!fresh.length) return;
+    var el = document.querySelector("[data-a='" + fresh[0] + "']");
+    if (el && el.scrollIntoView) { try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {} }
+  }
+
+  function load() {
+    var now = Date.now();
+    if (inflightAt) { if (now - inflightAt < 12000) return; fails++; if (fails >= 6) { location.reload(); return; } }
+    var my = ++reqSeq;
+    inflightAt = now;
+    api('adminTick', { v: window.__v || 0 }).then(function (d) {
+      if (my !== reqSeq) return;
+      inflightAt = 0; fails = 0;
+      $('net').style.display = 'none';
+      if (!d || !d.ok) { return; }
+      if (d.same) { $('lastup').textContent = d.now ? ('آخر تحديث: ' + t(d.now)) : ''; return; }
+      if (d.v) window.__v = d.v;
+      render(d);
+    }).catch(function () {
+      if (my !== reqSeq) return;
+      inflightAt = 0; fails++;
+      $('net').style.display = 'block';
+      if (fails >= 6) { location.reload(); }
+    });
+  }
+
+  /* actions */
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('button[data-act]') : null;
+    if (!b) return;
+    var a = b.getAttribute('data-a'), act = b.getAttribute('data-act');
+    if (act === 'allow') {
+      b.disabled = true; b.textContent = '...';
+      api('adminAllow', { attempt: a }).then(function () { window.__v = 0; load(); });
+      return;
+    }
+    if (act === 'del') {
+      if (armId === a && Date.now() - armAt <= 8000) {
+        armId = ''; b.textContent = '...'; pendingDel[a] = 1;
+        var card = b.closest('.card'); if (card) card.style.display = 'none';
+        api('adminUnlock', { attempt: a }).then(function (j) {
+          if (j && j.ok === false) { delete pendingDel[a]; window.__v = 0; load(); }
+          else { window.__v = 0; }
+        }).catch(function () { delete pendingDel[a]; window.__v = 0; load(); });
+        return;
+      }
+      armId = a; armAt = Date.now(); b.textContent = 'متأكد؟';
+      setTimeout(function () { if (armId === a) { armId = ''; var x = document.querySelector("button[data-act='del'][data-a='" + a + "']"); if (x) x.textContent = 'فتح/حذف'; } }, 8000);
+      return;
+    }
+    if (act === 'res') {
+      b.disabled = true; b.textContent = '...';
+      api('adminResume', { attempt: a }).then(function (j) {
+        b.disabled = false;
+        b.textContent = (j && j.ok) ? ('تم — ' + Math.round(j.remain / 60) + ' د') : ((j && j.error) || 'مش متاح');
+      }).catch(function () { b.disabled = false; b.textContent = 'خطأ'; });
+      return;
+    }
+    if (act === 'det') {
+      var card = b.closest('.card');
+      var nx = card.nextElementSibling;
+      if (detOpen === a) { detOpen = null; if (nx && nx.classList.contains('detrow')) nx.remove(); return; }
+      detOpen = a;
+      if (nx && nx.classList.contains('detrow')) nx.remove();
+      var box = document.createElement('div');
+      box.className = 'card detrow'; box.setAttribute('data-det', a);
+      box.innerHTML = '<div class="meta">جارٍ التحميل...</div>';
+      card.parentNode.insertBefore(box, card.nextSibling);
+      if (detData[a]) { fillDet(a); return; }
+      api('adminWrongs', { attempt: a }).then(function (dd) { detData[a] = dd; fillDet(a); }).catch(function () { detData[a] = { ok: false }; fillDet(a); });
+    }
+  });
+
+  function fillDet(a) {
+    var box = document.querySelector("div[data-det='" + a + "']");
+    if (!box) return;
+    var d = detData[a];
+    if (!d || !d.ok) { box.innerHTML = '<div class="meta">مش قادر أجيب التفاصيل</div>'; return; }
+    var h = "<div><b>صح: " + d.right + ' · غلط: ' + d.wrong + ' · لم يجب: ' + d.blank + ' · الدرجة: ' + d.score + ' / ' + d.total + '</b></div>';
+    (d.items || []).forEach(function (it) {
+      var cls = it.blank ? 'bl' : (it.ok ? 'ok' : 'no');
+      var txt = it.blank ? 'لم يجب' : ('اختار ' + it.yours + (it.ok ? ' — صح' : (' — غلط' + (it.ok ? '' : ' · الصح: ' + it.right))));
+      h += "<div class='" + cls + "'><b>سؤال " + it.n + ': </b>' + esc(txt) + '</div>';
+    });
+    box.innerHTML = h;
+  }
+
+  function restoreDet() {
+    if (!detOpen) return;
+    var card = document.querySelector(".card[data-a='" + detOpen + "']");
+    if (!card) return;
+    var nx = card.nextElementSibling;
+    if (nx && nx.classList.contains('detrow')) return;
+    var box = document.createElement('div');
+    box.className = 'card detrow'; box.setAttribute('data-det', detOpen);
+    card.parentNode.insertBefore(box, card.nextSibling);
+    fillDet(detOpen);
+  }
+
+  /* header buttons */
+  $('closeBtn').onclick = function () {
+    var want = !window.__closed;
+    api('adminClose', { on: want }).then(function (j) {
+      if (j && j.ok) { window.__closed = !!j.closed; window.__v = 0; renderClose(); load(); }
+    });
+  };
+  $('expBtn').onclick = function () {
+    var o = $('expOrder').value || 'time';
+    var b = this; b.disabled = true; b.textContent = 'بيجهّز الكشف…';
+    function rst() { b.disabled = false; b.textContent = 'تصدير كشف النتائج'; }
+    api('adminReport', { order: o }).then(function (j) {
+      rst();
+      if (!j || !j.ok) { b.textContent = 'مش قادر — جرّب تاني'; return; }
+      var blob = new Blob([j.html], { type: 'text/html;charset=utf-8' });
+      var u = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = u; a.target = '_blank'; a.rel = 'noopener';
+      document.body.appendChild(a); a.click();
+      setTimeout(function () { document.body.removeChild(a); }, 400);
+    }).catch(function () { rst(); b.textContent = 'مش قادر — جرّب تاني'; });
+  };
+
+  /* poll */
+  var pollTimer = null;
+  function nextPoll(ms) {
+    if (pollTimer) clearTimeout(pollTimer);
+    pollTimer = setTimeout(function () {
+      if (document.hidden) { nextPoll(2000); return; }
+      load(); nextPoll(1000);
+    }, ms || 1000);
+  }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { load(); nextPoll(1000); } });
+
+  /* ---------------- quiz tab: current quiz + PDF import ---------------- */
+  function loadMeta() {
+    api('meta').then(function (m) {
+      if (!m || !m.ok) return;
+      $('curQuiz').innerHTML = 'الاسم: <b>' + esc(m.title) + '</b><br>' + esc(m.sub) +
+        '<br>الأسئلة لكل طالب: ' + m.count + ' · الوقت: ' + m.minutes + ' دقائق · بنك الأسئلة: ' + m.bank + ' سؤال' +
+        (m.chapter ? ('<br>الفصل: ' + esc(m.chapter)) : '');
+      if (!$('newTitle').value) { $('newTitle').value = m.title; }
+      if (!$('newSub').value) { $('newSub').value = m.sub; }
+      if (!$('perA').value) { $('perA').value = String(m.count || 15); }
+    }).catch(function () {});
+  }
+
+  var draft = null;
+
+  $('extractBtn').onclick = function () {
+    var f = $('pdfFile').files && $('pdfFile').files[0];
+    var ch = $('chNo').value.trim();
+    if (!f) { $('extractMsg').textContent = 'اختار ملف PDF الأول.'; return; }
+    if (!ch) { $('extractMsg').textContent = 'اكتب رقم الفصل الأول.'; return; }
+    if (f.size > 12 * 1024 * 1024) { $('extractMsg').textContent = 'الملف كبير — الحد 12 ميجا.'; return; }
+    var b = this; b.disabled = true; b.textContent = 'بيقرأ الملف…';
+    $('extractMsg').textContent = 'بنرفع الملف ونقرأه…';
+    var fr = new FileReader();
+    fr.onload = function () {
+      var b64 = String(fr.result || '').split(',')[1] || '';
+      api('pdfText', { name: f.name, data: b64 }).then(function (r) {
+        if (!r || !r.ok) {
+          b.disabled = false; b.textContent = 'اقرأ الملف واستخرج أسئلة الفصل';
+          $('extractMsg').textContent = 'مش قادر أقرا الملف: ' + ((r && (r.error || r.detail)) || 'خطأ');
+          return;
+        }
+        $('extractMsg').textContent = 'اتقرأ ' + r.len + ' حرف — بنستخرج الأسئلة…';
+        return api('pdfParse', { text: r.text, chapter: ch }).then(function (p) {
+          b.disabled = false; b.textContent = 'اقرأ الملف واستخرج أسئلة الفصل';
+          if (!p || !p.ok) { $('extractMsg').textContent = 'مش قادر أستخرج الأسئلة.'; return; }
+          if (!p.count) {
+            $('extractMsg').textContent = 'مفيش أسئلة واضحة في الفصل ده — جرّب رقم فصل تاني أو ملف أوضح.';
+            return;
+          }
+          draft = p;
+          $('extractMsg').textContent = 'لقيت ' + p.count + ' سؤال في الفصل ' + ch + '. راجعهم تحت.';
+          renderReview(p);
+        });
+      }).catch(function () {
+        b.disabled = false; b.textContent = 'اقرأ الملف واستخرج أسئلة الفصل';
+        $('extractMsg').textContent = 'مشكلة في الاتصال.';
+      });
+    };
+    fr.onerror = function () { b.disabled = false; b.textContent = 'اقرأ الملف واستخرج أسئلة الفصل'; $('extractMsg').textContent = 'مش قادر أقرا الملف من الجهاز.'; };
+    fr.readAsDataURL(f);
+  };
+
+  function renderReview(p) {
+    $('reviewWrap').style.display = 'block';
+    var noAns = (p.questions || []).filter(function (q) { return q.a === null || q.a === undefined; }).length;
+    var w = 'راجع كل سؤال وعدّل النص أو الإجابة الصح. ';
+    if (noAns) { w += 'في ' + noAns + ' سؤال ملقيتلوش إجابة صح — لازم تحددها قبل النشر. '; }
+    if (!p.sliced) { w += 'ملحوظة: مقدرتش ألاقي عنوان الفصل في الملف، فاستخرجت من الملف كله. '; }
+    $('reviewWarn').textContent = w;
+    var h = '';
+    (p.questions || []).forEach(function (q, i) {
+      h += "<div class='q' data-i='" + i + "'><div class='qn'>سؤال " + (i + 1) + '</div>';
+      h += "<input type='text' data-f='q' value=\"" + esc(q.q).replace(/"/g, '&quot;') + "\">";
+      h += "<div class='opts'>";
+      q.o.forEach(function (o, j) {
+        h += "<div class='opt'><input type='radio' name='a" + i + "' data-f='a' value='" + j + "'" + (q.a === j ? ' checked' : '') + '>' +
+          "<input type='text' data-f='o' data-j='" + j + "' value=\"" + esc(o).replace(/"/g, '&quot;') + "\"></div>";
+      });
+      h += '</div>';
+      h += "<input type='text' data-f='e' placeholder='الشرح (اختياري)' value=\"" + esc(q.e || '').replace(/"/g, '&quot;') + "\" style='margin-top:7px'>";
+      h += '</div>';
+    });
+    $('reviewList').innerHTML = h;
+  }
+
+  function collectReview() {
+    var out = [];
+    var nodes = document.querySelectorAll('#reviewList .q');
+    for (var i = 0; i < nodes.length; i++) {
+      var n = nodes[i];
+      var q = n.querySelector("input[data-f='q']").value.trim();
+      var opts = [], a = -1;
+      var os = n.querySelectorAll("input[data-f='o']");
+      for (var j = 0; j < os.length; j++) {
+        var v = os[j].value.trim();
+        if (v) { opts.push(v); if (os[j].closest('.opt').querySelector("input[data-f='a']").checked) { a = opts.length - 1; } }
+      }
+      var e = n.querySelector("input[data-f='e']").value.trim();
+      out.push({ q: q, o: opts, a: a, e: e });
+    }
+    return out;
+  }
+
+  $('publishBtn').onclick = function () {
+    var qs = collectReview();
+    var bad = qs.filter(function (q) { return q.q.length < 8 || q.o.length < 2 || !(q.a >= 0); });
+    if (bad.length) { $('pubMsg').textContent = 'في ' + bad.length + ' سؤال ناقص (نص أو اختيارات أو الإجابة الصح).'; return; }
+    var b = this; b.disabled = true; b.textContent = 'بنشر…';
+    api('publish', {
+      questions: qs,
+      meta: {
+        title: $('newTitle').value.trim(),
+        sub: $('newSub').value.trim(),
+        perAttempt: Number($('perA').value.trim()) || 0,
+        chapter: $('chNo').value.trim()
+      }
+    }).then(function (r) {
+      b.disabled = false; b.textContent = 'انشر الكويز';
+      if (r && r.ok) {
+        $('pubMsg').innerHTML = "<span style='color:var(--ok)'>تم النشر: " + r.count + ' سؤال، ' + r.perAttempt + ' لكل طالب. الطلبة هيشوفوا الكويز الجديد على طول.</span>';
+        $('reviewWrap').style.display = 'none';
+        $('reviewList').innerHTML = '';
+        draft = null;
+        loadMeta();
+      } else {
+        $('pubMsg').textContent = 'مش قادر أنشر: ' + ((r && (r.error || (r.details && r.details.join(', ')))) || 'خطأ');
+      }
+    }).catch(function () { b.disabled = false; b.textContent = 'انشر الكويز'; $('pubMsg').textContent = 'مشكلة في الاتصال.'; });
+  };
+
+  $('cancelPub').onclick = function () {
+    $('reviewWrap').style.display = 'none';
+    $('reviewList').innerHTML = '';
+    draft = null;
+  };
+
+  $('revertBtn').onclick = function () {
+    if (!confirm('ترجّع الكويز اللي قبله؟ الطلبة هيشوفوا النسخة القديمة على طول.')) return;
+    var b = this; b.disabled = true;
+    api('revert').then(function (r) {
+      b.disabled = false;
+      if (r && r.ok) { loadMeta(); alert('تم الرجوع للنسخة اللي قبلها.'); }
+      else { alert('مفيش نسخة قديمة محفوظة.'); }
+    }).catch(function () { b.disabled = false; alert('مشكلة في الاتصال.'); });
+  };
+
+  /* ---------------- boot ---------------- */
+  load();
+  nextPoll(1000);
+})();
