@@ -306,13 +306,72 @@
       $('curQuiz').innerHTML = 'الاسم: <b>' + esc(m.title) + '</b><br>' + esc(m.sub) +
         '<br>الأسئلة لكل طالب: ' + m.count + ' · الوقت: ' + m.minutes + ' دقائق · بنك الأسئلة: ' + m.bank + ' سؤال' +
         (m.chapter ? ('<br>الفصل: ' + esc(m.chapter)) : '');
-      if (!$('newTitle').value && m.title) { $('newTitle').value = m.title; }
+      if (!$('newTitle').value && m.title) { $('newTitle').value = m.title; metaTitle = m.title; }
       if (!$('newSub').value && m.sub) { $('newSub').value = m.sub; }
       if (!$('perA').value) { $('perA').value = String(m.count || 15); }
+      if (!$('minsA').value) { $('minsA').value = String(m.minutes || 20); }
+      if (!$('newTitle').value && m.title) { metaTitle = m.title; }
     }).catch(function () {});
   }
 
   var draft = null;
+
+
+  /* ---- chapter prefill + specific failure messages ---- */
+  var metaTitle = '', lastPrefill = '';
+  function arOrd_(n) {
+    var w = ['', 'الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس', 'السابع', 'الثامن', 'التاسع', 'العاشر', 'الحادي عشر', 'الثاني عشر', 'الثالث عشر', 'الرابع عشر', 'الخامس عشر', 'السادس عشر', 'السابع عشر', 'الثامن عشر', 'التاسع عشر'];
+    return w[n] || String(n);
+  }
+  function cleanTitle_(t) {
+    var s = String(t || '');
+    s = s.replace(/[أإآٱ]/g, 'ا');
+    s = s.replace(/امل/g, 'الم').replace(/األ/g, 'الأ').replace(/اال/g, 'الا').replace(/اإل/g, 'الإ');
+    s = s.replace(/\s+/g, ' ').trim();
+    var m = s.match(/^[^A-Za-z]+/);
+    if (m && m[0].trim().length > 3) { s = m[0].trim(); }
+    return s.replace(/[.,:;\-]+$/, '').trim();
+  }
+  function prefillTitle(p, ch) {
+    var d = (p && p.diag) || {};
+    var chs = d.chapters || [];
+    if (!chs.length) { return; }
+    var nm = '';
+    if (chs.length === 1) {
+      var t = cleanTitle_(chs[0].title);
+      nm = 'الفصل ' + arOrd_(chs[0].no) + (t ? (': ' + t) : '');
+    } else {
+      nm = 'مراجعة من الفصل ' + arOrd_(chs[0].no) + ' إلى الفصل ' + arOrd_(chs[chs.length - 1].no);
+    }
+    var box = $('newTitle');
+    var cur = (box.value || '').trim();
+    if (cur && cur !== lastPrefill && cur !== (metaTitle || '').trim()) { return; }
+    box.value = nm;
+    lastPrefill = nm;
+  }
+  function whyEmpty(p, ch) {
+    var d = (p && p.diag) || {};
+    var g = (p && p.gen) || null;
+    var found = d.found || [];
+    var want = d.want || {};
+    if (!p.sliced) {
+      var s = 'مش لاقي الفصل المطلوب: «' + ch + '»';
+      if (want && want.from) { s += ' (فهمت منه ' + want.from + (want.to && want.to !== want.from ? '–' + want.to : '') + ')'; }
+      s += '.';
+      if (found.length) { s += ' الملف فيه ' + found.length + ' فصل: من ' + Math.min.apply(null, found) + ' إلى ' + Math.max.apply(null, found) + '.'; }
+      var ex = (d.chapters || []).slice(0, 3).map(function (c) { return 'الفصل ' + c.no + (c.page ? (' (صفحة ' + c.page + ')') : ''); });
+      if (ex.length) { s += ' اللي لقيته: ' + ex.join(' · ') + '.'; }
+      if (d.reason === 'no_toc') { s = 'الملف مافيهوش فهرس فصول أقراه. جرّب ملف فيه فهرس، أو اكتب الفصل بأرقام الصفحات.'; }
+      return s;
+    }
+    var pg = (d.pages && d.pages.first) ? ('صفحات ' + d.pages.first + '–' + d.pages.last + '، ') : '';
+    var nm2 = (d.chapters || []).map(function (c) { return 'الفصل ' + c.no; }).join(' و');
+    var s2 = 'لقيت ' + (nm2 || 'الفصل') + ' (' + pg + 'حوالي ' + Math.round(((p.sliceInfo && p.sliceInfo.to - p.sliceInfo.from) || 0) / 1000) + ' ألف حرف)، بس مفيش أسئلة اختيار من متعدد مكتوبة في الكتاب.';
+    if (g && g.errs && g.errs.length) { s2 += ' وحاولت أولّد أسئلة من المحتوى، والتوليد رجع خطأ: ' + String(g.errs[0]).slice(0, 70) + '.'; }
+    else if (g && g.made === 0) { s2 += ' وحاولت أولّد أسئلة من المحتوى، مقدرتش أطلع أسئلة من النص ده.'; }
+    else if (!g) { s2 += ' ومفتاح التوليد مش متظبط على السيرفر.'; }
+    return s2;
+  }
 
   $('extractBtn').onclick = function () {
     var f = $('pdfFile').files && $('pdfFile').files[0];
@@ -332,16 +391,20 @@
           return;
         }
         $('extractMsg').textContent = 'اتقرأ ' + r.len + ' حرف — بنستخرج الأسئلة…';
-        return api('pdfParse', { text: r.text, chapter: ch }).then(function (p) {
+        var wantGen = Math.max(20, Number($('perA').value.trim()) || 0);
+        return api('pdfParse', { text: r.text, chapter: ch, genCount: wantGen }).then(function (p) {
           b.disabled = false; b.textContent = 'اقرأ الملف واستخرج أسئلة الفصل';
-          if (!p || !p.ok) { $('extractMsg').textContent = 'مش قادر أستخرج الأسئلة.'; return; }
+          if (!p || !p.ok) { $('extractMsg').textContent = 'مش قادر أستخرج الأسئلة.' + ((p && p.error) ? (' (' + p.error + ')') : ''); return; }
+          prefillTitle(p, ch);
           if (!p.count) {
-            $('extractMsg').textContent = 'مفيش أسئلة واضحة في الفصل ده — جرّب رقم فصل تاني أو ملف أوضح.';
+            $('extractMsg').textContent = whyEmpty(p, ch);
             return;
           }
           draft = p;
           var wantN = Number($('perA').value.trim()) || 0;
-          var msgN = 'لقيت ' + p.count + ' سؤال في الفصل ' + ch + '. راجعهم تحت.';
+          var msgN = (p.gen && p.gen.made)
+            ? ('مفيش أسئلة جاهزة في الكتاب، فولّدت ' + p.count + ' سؤال من محتوى الفصل. راجعهم كلهم، وعدّل أو اشيل أي سؤال مش عاجبك قبل النشر.')
+            : ('لقيت ' + p.count + ' سؤال في الفصل ' + ch + '. راجعهم تحت.');
           if (wantN && wantN > p.count) {
             msgN += ' الفصل فيه ' + p.count + ' سؤال بس، فالكويز هيبقى ' + p.count + ' لكل طالب.';
             $('perA').value = String(p.count);
@@ -410,12 +473,13 @@
         title: $('newTitle').value.trim(),
         sub: $('newSub').value.trim(),
         perAttempt: Number($('perA').value.trim()) || 0,
+        minutes: Number($('minsA').value.trim()) || 0,
         chapter: $('chNo').value.trim()
       }
     }).then(function (r) {
       b.disabled = false; b.textContent = 'انشر الكويز';
       if (r && r.ok) {
-        $('pubMsg').innerHTML = "<span style='color:var(--ok)'>تم النشر: " + r.count + ' سؤال، ' + r.perAttempt + ' لكل طالب. الطلبة هيشوفوا الكويز الجديد على طول.</span>';
+        $('pubMsg').innerHTML = "<span style='color:var(--ok)'>تم النشر: " + r.count + ' سؤال، ' + r.perAttempt + ' لكل طالب' + (Number($('minsA').value.trim()) ? ('، والمدة ' + Number($('minsA').value.trim()) + ' دقيقة') : '') + '. الطلبة هيشوفوا الكويز الجديد على طول.</span>';
         $('reviewWrap').style.display = 'none';
         $('reviewList').innerHTML = '';
         draft = null;
