@@ -105,8 +105,7 @@
           sel.value = open[0].id;
           sel.onchange = function () { S_quiz = sel.value; loadMeta(); };
           S_quiz = sel.value;
-          loadQuizPick();
-  setInterval(function () { try { if ($('s-start') && $('s-start').style.display !== 'none') { loadQuizPick(); } } catch (e) {} }, 30000);
+          loadMeta();
         }
       }
     }).catch(function () {});
