@@ -183,16 +183,30 @@ select{width:100%;padding:11px 12px;border-radius:12px;border:1px solid var(--li
         </div>
         <div id="pubMsg" class="meta"></div>
       </div>
+      <div class="card">
+        <div style="font-weight:800;margin-bottom:8px">أدوات الكويز</div>
+        <button class="btn ghost" id="trialBtn" type="button">جرّب كطالب — مفيش صف بيتسجل</button>
+        <div class="meta" id="trialMsg"></div>
+        <label for="schOpen">يفتح لوحده الساعة</label>
+        <input type="datetime-local" id="schOpen">
+        <label for="schClose">يقفل لوحده الساعة</label>
+        <input type="datetime-local" id="schClose">
+        <button class="btn" id="schBtn" type="button">احفظ المواعيد</button>
+        <div class="meta" id="schMsg"></div>
+        <button class="btn ghost" id="bkBtn" type="button">خد نسخة احتياطية دلوقتي</button>
+        <button class="btn ghost" id="setupBtn" type="button">شغّل النسخ اليومي والإشعارات</button>
+        <div class="meta" id="bkMsg"></div>
+      </div>
     </div>
   </div>
 </div>
 <script>
 (function(){document.addEventListener('gesturestart',function(e){e.preventDefault();},false);document.addEventListener('gesturechange',function(e){e.preventDefault();},false);document.addEventListener('gestureend',function(e){e.preventDefault();},false);document.addEventListener('dblclick',function(e){e.preventDefault();},{passive:false});})();
 </script>
-<script>window.QZ_ADMIN_BUILD='2026-12-09-15';</script>
-<script src="config.js?v=2026-12-09-15"></script>
-<script src="quiz-switch.js?v=2026-12-09-15"></script>
-<script src="admin.js?v=2026-12-09-15"></script>
+<script>window.QZ_ADMIN_BUILD='2026-12-09-17';</script>
+<script src="config.js?v=2026-12-09-17"></script>
+<script src="quiz-switch.js?v=2026-12-09-17"></script>
+<script src="admin.js?v=2026-12-09-17"></script>
 <script>
 (function(){
   var b = window.QZ_ADMIN_BUILD;
