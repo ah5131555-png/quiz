@@ -6,6 +6,8 @@
   var EXEC = (window.QZ_EXEC || '').trim();
   var S = { attempt: null, token: null, qs: [], ans: [], cur: 0, deadline: 0, offset: 0, hbT: null, tickT: null, over: false, progKey: '', progT: null, meta: null };
   var $ = function (id) { return document.getElementById(id); };
+  var TRIAL = '';
+  try { var mT = String(location.search || '').match(/[?&]trial=([A-Za-z0-9]+)/); if (mT) { TRIAL = mT[1]; } } catch (eT) {}
 
   /* ---------- transport ---------- */
   function api(action, payload) {
@@ -265,8 +267,32 @@
     doSubmit(false);
   };
 
+  function trialFinish() {
+    stopAll();
+    $('s-quiz').style.display = 'none';
+    $('topbar').style.display = 'none';
+    $('wrongsBtn').style.display = 'none';
+    $('s-done').style.display = 'block';
+    var sc = 0, tot = S.qs.length;
+    for (var i = 0; i < tot; i++) {
+      if (String(S.qs[i].t || 'mcq') === 'essay') { continue; }
+      if (Number(S.ans[i]) === Number((S.key || [])[i])) { sc++; }
+    }
+    $('score').textContent = sc + ' من ' + tot;
+    var esEl = document.getElementById('essayNote');
+    if (!esEl) {
+      esEl = document.createElement('p');
+      esEl.id = 'essayNote';
+      esEl.style.cssText = 'color:#dcbc73;margin-top:10px;line-height:1.9';
+      $('score').parentNode.insertBefore(esEl, $('score').nextSibling);
+    }
+    esEl.textContent = 'دي تجربة — مفيش حاجة اتسجلت ومفيش درجة اتحفظت.';
+    window.scrollTo(0, 0);
+  }
+
   function doSubmit(auto) {
     if (S.over) return;
+    if (S.trial) { trialFinish(); return; }
     stopAll();
     $('s-quiz').style.display = 'none';
     $('topbar').style.display = 'none';
@@ -290,7 +316,7 @@
         if (Number(d.essayPending) > 0) {
           var esEl = document.getElementById('essayNote');
           if (!esEl) { esEl = document.createElement('p'); esEl.id = 'essayNote'; esEl.style.cssText = 'color:#ffd166;margin-top:10px;line-height:1.9'; $('score').parentNode.insertBefore(esEl, $('score').nextSibling); }
-          esEl.textContent = 'في ' + d.essayPending + ' سؤال مقالي هيتصحح من م. أحمد، ودرجتك النهائية تظهر بعد التصحيح.';
+          esEl.textContent = 'في ' + d.essayPending + ' سؤال مقالي مستني تصحيح، ودرجتك النهائية تظهر بعد كده.';
         }
         if (d.score < tot) { $('wrongsBtn').style.display = 'inline-block'; prefetchWrongs(); }
       } else if (d && d.ok && d.status === 'locked') {
@@ -676,4 +702,43 @@
       });
     };
   });
+
+  /* ---------- trial mode (no sheet row, nothing saved) ---------- */
+  if (TRIAL) {
+    S.trial = true;
+    $('s-start').style.display = 'none';
+    api('trial', { trial: TRIAL }).then(function (d) {
+      if (!d || !d.ok) {
+        S.trial = false;
+        $('s-start').style.display = '';
+        err('التجربة مش متاحة دلوقتي.');
+        return;
+      }
+      S.qs = d.questions || [];
+      S.key = d.key || [];
+      S.ans = S.qs.map(function () { return -1; });
+      S.cur = 0; S.pq = null; S.progKey = '';
+      S.deadline = (d.serverNow + d.duration) * 1000;
+      S.offset = d.serverNow * 1000 - Date.now();
+      $('stname').textContent = 'تجربة';
+      $('s-quiz').style.display = 'flex';
+      $('topbar').style.display = 'flex';
+      var nb = document.createElement('div');
+      nb.style.cssText = 'background:rgba(220,188,115,.14);border:1px solid rgba(220,188,115,.5);color:#dcbc73;border-radius:10px;padding:8px 10px;margin-bottom:8px;font-size:13px;text-align:center';
+      nb.textContent = 'دي تجربة — مفيش حاجة بتتسجل ومفيش درجة بتتحفظ.';
+      var wrapEl = $('s-quiz');
+      if (wrapEl && wrapEl.firstChild) { wrapEl.insertBefore(nb, wrapEl.firstChild); } else if (wrapEl) { wrapEl.appendChild(nb); }
+      render();
+      S.tickT = setInterval(function () {
+        var left = Math.max(0, S.deadline - (Date.now() + S.offset));
+        var m = Math.floor(left / 60000), sec = Math.floor(left % 60000 / 1000);
+        if ($('timer')) { $('timer').textContent = pad(m) + ':' + pad(sec); $('timer').className = 'timer' + (left < 60000 ? ' low' : ''); }
+        if (left <= 0 && !S.over) { doSubmit(true); }
+      }, 500);
+    }).catch(function () {
+      S.trial = false;
+      $('s-start').style.display = '';
+      err('التجربة مش متاحة دلوقتي.');
+    });
+  }
 })();
