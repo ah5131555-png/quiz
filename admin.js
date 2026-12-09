@@ -88,6 +88,15 @@
       return new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(new Date(ts * 1000));
     } catch (e) { return '—'; }
   }
+  function tday(ts) {
+    if (!ts) return '—';
+    try {
+      var f = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' });
+      var d = new Date(ts * 1000);
+      var that = f.format(d), today = f.format(new Date());
+      return that === today ? t(ts) : (that + ' · ' + t(ts));
+    } catch (e) { return t(ts); }
+  }
   function esc(s) {
     return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   }
@@ -149,7 +158,7 @@
       esLine = ' · مقالي ' + r.essayN + (esLeft > 0 ? (' (لسه ' + esLeft + ')') : ' ✓');
     }
     h += "<div class='meta'>" + esc(r.group || '—') + ' · ' + progTxt(r) + esLine +
-      '<br>بدأ ' + t(r.started) + (r.finished ? (' · انتهى ' + t(r.finished)) : '') +
+      '<br>بدأ ' + tday(r.started) + (r.finished ? (' · انتهى ' + tday(r.finished)) : '') +
       (r.why ? (' · ' + esc(r.why)) : '') + (r.resumeUntil ? ' · مسموح بالاستكمال' : '') + '</div>';
     if (r.note) { h += "<div class='note'>رسالة الطالب: " + esc(r.note) + '</div>'; }
     h += "<div class='tools' style='margin-top:9px'>";
