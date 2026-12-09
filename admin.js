@@ -9,7 +9,7 @@
 
   (function readKey() {
     var h = String(location.hash || '');
-    var m = h.match(/[#&]k=([A-Za-z0-9_-]{8,})/);
+    var m = h.match(/[#&]k=([A-Za-z0-9_-]{8,})/) || String(location.search || '').match(/[?&](?:admin|k)=([A-Za-z0-9_-]{8,})/);
     if (m) {
       TOK = m[1];
       try { localStorage.setItem(KEY_STORE, TOK); } catch (e) {}
@@ -20,7 +20,19 @@
   })();
 
   var $ = function (id) { return document.getElementById(id); };
-  if (!TOK) { $('denied').style.display = 'block'; return; }
+  if (!TOK) {
+    $('denied').style.display = 'block';
+    var go = function () {
+      var raw = String($('keyIn').value || '').trim();
+      var mm = raw.match(/[?&#](?:admin|k)=([A-Za-z0-9_-]{8,})/) || raw.match(/^([A-Za-z0-9_-]{8,})$/);
+      if (!mm) { $('keyMsg').textContent = 'الرابط مش واضح — جرّب تلصقه كامل.'; return; }
+      try { localStorage.setItem(KEY_STORE, mm[1]); } catch (e) {}
+      location.replace(location.pathname);
+    };
+    $('keyGo').onclick = go;
+    $('keyIn').onkeydown = function (ev) { if (ev.key === 'Enter') { go(); } };
+    return;
+  }
   $('app').style.display = 'block';
 
   function api(action, payload) {
