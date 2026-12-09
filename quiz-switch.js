@@ -82,6 +82,43 @@
       return '<option value="' + q.id + '">' + q.title + (q.live ? '' : ' — قديم') + '</option>';
     }).join('');
     sel.value = QUIZ;
+    var oc = document.getElementById('quizOpenBtn');
+    if (!oc) {
+      oc = document.createElement('button');
+      oc.id = 'quizOpenBtn';
+      oc.type = 'button';
+      oc.style.cssText = 'margin-inline-start:6px;padding:7px 14px;border-radius:10px;border:0;font-weight:800;font-family:inherit;font-size:13px;cursor:pointer;color:#fff';
+      tools.insertBefore(oc, sel.nextSibling);
+    }
+    function paintOpen() {
+      var tag = document.getElementById('closedTag');
+      var isClosed = !!(tag && tag.style.display !== 'none');
+      oc.textContent = isClosed ? '\u0627\u0641\u062a\u062d \u0627\u0644\u0643\u0648\u064a\u0632 \u062f\u0644\u0648\u0642\u062a\u064a' : '\u0627\u0642\u0641\u0644 \u0627\u0644\u0643\u0648\u064a\u0632';
+      oc.style.background = isClosed ? '#2e8b57' : '#a33b3b';
+    }
+    paintOpen();
+    if (!oc.__wired) {
+      oc.__wired = true;
+      setInterval(paintOpen, 1500);
+      oc.onclick = function () {
+        var tag = document.getElementById('closedTag');
+        var isClosed = !!(tag && tag.style.display !== 'none');
+        var want = isClosed;
+        oc.disabled = true;
+        oc.textContent = want ? '\u0628\u064a\u0641\u062a\u062d\u2026' : '\u0628\u064a\u0642\u0641\u0644\u2026';
+        post({ action: 'adminClose', on: want }).then(function (j) {
+          oc.disabled = false;
+          if (j && j.ok) {
+            try { window.__closed = !!j.closed; } catch (e) {}
+            paintOpen();
+            location.reload();
+            return;
+          }
+          paintOpen();
+          alert('\u0645\u0634 \u0642\u0627\u062f\u0631 \u0623\u063a\u064a\u0631 \u062d\u0627\u0644\u0629 \u0627\u0644\u0643\u0648\u064a\u0632 \u062f\u0644\u0648\u0642\u062a\u064a.');
+        }).catch(function () { oc.disabled = false; paintOpen(); alert('\u0645\u0634\u0643\u0644\u0629 \u0641\u064a \u0627\u0644\u0627\u062a\u0635\u0627\u0644.'); });
+      };
+    }
     var isLiveNow = list.some(function (x) { return x.id === QUIZ && x.live; });
     var del = document.getElementById('quizDelBtn');
     if (!del) {
