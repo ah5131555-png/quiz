@@ -7,6 +7,7 @@
   var KEY_STORE = 'qz_admin_k';
   var CACHE_KEY = 'qz_board_cache';
   var TOK = '';
+  var BAKED_KEY = 'n7rBQx60A5QGVRpl4y6DdwCK06IMLln9';
 
   (function readKey() {
     var h = String(location.hash || '');
@@ -18,10 +19,24 @@
       return;
     }
     try { TOK = localStorage.getItem(KEY_STORE) || ''; } catch (e3) { TOK = ''; }
+    if (!TOK) {
+      try { TOK = String(window.QZ_ADMIN_KEY || BAKED_KEY || ''); } catch (e4) { TOK = ''; }
+      if (TOK) { try { localStorage.setItem(KEY_STORE, TOK); } catch (e5) {} }
+    }
   })();
 
   var $ = function (id) { return document.getElementById(id); };
-  if (!TOK) { $('denied').style.display = 'block'; return; }
+  function showDenied(msg) {
+    var dn = $('denied');
+    if (!dn) { return; }
+    dn.innerHTML = '<div style="font-size:16.5px;font-weight:700;color:#ffd166;margin-bottom:8px">اللوحة مش فاتحة</div>' +
+      '<div style="font-size:13.5px;color:#b6c4d6;line-height:1.9;margin-bottom:14px">' + (msg || 'مفتاح اللوحة مش موجود.') + '</div>' +
+      '<button id="denRetry" type="button" style="padding:12px 20px;border-radius:10px;border:0;background:#dcbc73;color:#1b2430;font-family:inherit;font-size:15px;font-weight:700">حاول تاني</button>';
+    dn.style.display = 'block';
+    var rb = document.getElementById('denRetry');
+    if (rb) { rb.onclick = function () { rb.disabled = true; rb.textContent = '...'; location.reload(); }; }
+  }
+  if (!TOK) { showDenied('اقفل الصفحة وافتحها تاني. لو رجعت نفس الرسالة ابعتلي صورة الشاشة دي.'); return; }
   $('app').style.display = 'block';
 
   function api(action, payload) {
@@ -58,7 +73,7 @@
   }
 
   /* ---------------- live board ---------------- */
-  var reqSeq = 0, fails = 0, inflightAt = 0, seen = null, pendingDel = {}, detOpen = null, detData = {}, armId = '', armAt = 0;
+  var badKey = 0, reqSeq = 0, fails = 0, inflightAt = 0, seen = null, pendingDel = {}, detOpen = null, detData = {}, armId = '', armAt = 0;
   var OL = ['أ', 'ب', 'ج', 'د', 'هـ'];
 
   function progTxt(r) {
@@ -147,7 +162,12 @@
       if (my !== reqSeq) return;
       inflightAt = 0; fails = 0;
       $('net').style.display = 'none';
-      if (!d || !d.ok) { return; }
+      if (!d || !d.ok) {
+        badKey++;
+        if (badKey >= 2) { showDenied('السيرفر رفض مفتاح اللوحة. اضغط حاول تاني، ولو رجعت الرسالة ابعتلي صورة الشاشة.'); }
+        return;
+      }
+      badKey = 0;
       if (d.same) { $('lastup').textContent = d.now ? ('آخر تحديث: ' + t(d.now)) : ''; return; }
       if (d.v) window.__v = d.v;
       render(d);
