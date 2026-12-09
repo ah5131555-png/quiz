@@ -104,12 +104,28 @@ textarea{min-height:64px;resize:vertical}
         </div>
       </div>
       <div class="card">
-        <div class="nm">كويز جديد من ملف PDF</div>
-        <div class="meta">اختار الملف، اكتب رقم الفصل، وبعدها راجع الأسئلة وعدّل اللي تحبه قبل النشر. مفيش حاجة بتوصل للطلبة غير لما تضغط «انشر الكويز».</div>
-        <label for="pdfFile">ملف الـ PDF</label>
-        <input type="file" id="pdfFile" accept="application/pdf,.pdf">
+        <div class="nm">مكتبة الكتب</div>
+        <div class="meta">ارفع الكتاب مرة واحدة ويفضل محفوظ عندك، وتولّد منه كويزات وقت ما تحب من غير ما ترفعه تاني.</div>
+        <label for="bookSel">الكتب المحفوظة</label>
+        <select id="bookSel"></select>
+        <div id="bookInfo" class="meta"></div>
+        <div class="tools" style="margin-top:8px">
+          <button class="btn" id="bookDelBtn">امسح الكتاب</button>
+        </div>
+        <label for="bookFile">أضف كتاب جديد (PDF)</label>
+        <input type="file" id="bookFile" accept="application/pdf,.pdf">
+        <label for="bookName">اسم الكتاب</label>
+        <input type="text" id="bookName" placeholder="مثال: أنظمة معلومات المؤسسات">
+        <div class="tools" style="margin-top:10px">
+          <button class="btn gold" id="bookAddBtn">احفظ الكتاب في مكتبتي</button>
+        </div>
+        <div id="bookMsg" class="meta"></div>
+      </div>
+      <div class="card">
+        <div class="nm">كويز جديد من كتاب</div>
+        <div class="meta">اختار الكتاب من المكتبة، اكتب الفصل أو مدى الفصول، وبعدها راجع الأسئلة وعدّل اللي تحبه قبل النشر. مفيش حاجة بتوصل للطلبة غير لما تضغط «انشر الكويز».</div>
         <label for="chNo">الفصل</label>
-        <input type="text" id="chNo" placeholder="مثال: 6 أو من الفصل السادس إلى الفصل التاسع">
+        <input type="text" id="chNo" placeholder="مثال: 6 أو من الفصل السادس إلى الفصل العاشر">
         <label for="newTitle">اسم الكويز اللي هيظهر للطلبة</label>
         <input type="text" id="newTitle" placeholder="كويز: …">
         <label for="newSub">السطر اللي تحت الاسم</label>
@@ -119,7 +135,7 @@ textarea{min-height:64px;resize:vertical}
         <label for="minsA">مدة الكويز بالدقايق</label>
         <input type="text" id="minsA" placeholder="20">
         <div class="tools" style="margin-top:12px">
-          <button class="btn gold" id="extractBtn">اقرأ الملف واستخرج أسئلة الفصل</button>
+          <button class="btn gold" id="extractBtn">ولّد أسئلة الفصل</button>
         </div>
         <div id="extractMsg" class="meta"></div>
       </div>
@@ -138,10 +154,10 @@ textarea{min-height:64px;resize:vertical}
 <script>
 (function(){document.addEventListener('gesturestart',function(e){e.preventDefault();},false);document.addEventListener('gesturechange',function(e){e.preventDefault();},false);document.addEventListener('gestureend',function(e){e.preventDefault();},false);document.addEventListener('dblclick',function(e){e.preventDefault();},{passive:false});})();
 </script>
-<script>window.QZ_ADMIN_BUILD='2026-12-09-05';</script>
-<script src="config.js?v=2026-12-09-05"></script>
-<script src="quiz-switch.js?v=2026-12-09-05"></script>
-<script src="admin.js?v=2026-12-09-05"></script>
+<script>window.QZ_ADMIN_BUILD='2026-12-09-06';</script>
+<script src="config.js?v=2026-12-09-06"></script>
+<script src="quiz-switch.js?v=2026-12-09-06"></script>
+<script src="admin.js?v=2026-12-09-06"></script>
 <script>
 (function(){
   var b = window.QZ_ADMIN_BUILD;
