@@ -245,13 +245,26 @@
     function rst() { b.disabled = false; b.textContent = 'تصدير كشف النتائج'; }
     api('adminReport', { order: o }).then(function (j) {
       rst();
-      if (!j || !j.ok) { b.textContent = 'مش قادر — جرّب تاني'; return; }
-      var blob = new Blob([j.html], { type: 'text/html;charset=utf-8' });
-      var u = URL.createObjectURL(blob);
-      var a = document.createElement('a');
-      a.href = u; a.target = '_blank'; a.rel = 'noopener';
-      document.body.appendChild(a); a.click();
-      setTimeout(function () { document.body.removeChild(a); }, 400);
+      if (!j || !j.ok || !j.html) { b.textContent = 'مش قادر — جرّب تاني'; return; }
+      var old = document.getElementById('qzRepWrap');
+      if (old) { old.remove(); }
+      var wrap = document.createElement('div');
+      wrap.id = 'qzRepWrap';
+      wrap.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#fff;display:flex;flex-direction:column';
+      var bar = document.createElement('div');
+      bar.style.cssText = 'padding:8px;background:#0b1f3a';
+      var back = document.createElement('button');
+      back.className = 'btn gold';
+      back.style.cssText = 'width:100%;padding:10px';
+      back.textContent = 'رجوع للوحة';
+      back.onclick = function () { wrap.remove(); };
+      bar.appendChild(back);
+      var fr = document.createElement('iframe');
+      fr.style.cssText = 'flex:1;width:100%;border:0;background:#fff';
+      fr.srcdoc = String(j.html);
+      wrap.appendChild(bar);
+      wrap.appendChild(fr);
+      document.body.appendChild(wrap);
     }).catch(function () { rst(); b.textContent = 'مش قادر — جرّب تاني'; });
   };
 
@@ -273,8 +286,8 @@
       $('curQuiz').innerHTML = 'الاسم: <b>' + esc(m.title) + '</b><br>' + esc(m.sub) +
         '<br>الأسئلة لكل طالب: ' + m.count + ' · الوقت: ' + m.minutes + ' دقائق · بنك الأسئلة: ' + m.bank + ' سؤال' +
         (m.chapter ? ('<br>الفصل: ' + esc(m.chapter)) : '');
-      if (!$('newTitle').value) { $('newTitle').value = m.title; }
-      if (!$('newSub').value) { $('newSub').value = m.sub; }
+      if (!$('newTitle').value && m.title) { $('newTitle').value = m.title; }
+      if (!$('newSub').value && m.sub) { $('newSub').value = m.sub; }
       if (!$('perA').value) { $('perA').value = String(m.count || 15); }
     }).catch(function () {});
   }
