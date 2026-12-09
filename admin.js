@@ -436,3 +436,43 @@
   load();
   nextPoll(1000);
 })();
+
+/* ---- name search (client side, never touches the refresh) ---- */
+(function () {
+  var inp = document.createElement('input');
+  inp.type = 'search';
+  inp.id = 'qSearch';
+  inp.placeholder = 'ابحث باسم الطالب';
+  inp.setAttribute('autocomplete', 'off');
+  inp.style.cssText = 'padding:7px 10px;border-radius:9px;border:1px solid rgba(220,188,115,.35);background:rgba(255,255,255,.06);color:#f3ead3;font-family:inherit;font-size:13px;flex:1 1 160px;min-width:140px';
+  function norm(s) {
+    return String(s || '')
+      .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
+      .replace(/[\u0623\u0625\u0622\u0671]/g, '\u0627')
+      .replace(/\u0649/g, '\u064A').replace(/\u0629/g, '\u0647')
+      .replace(/\u0624/g, '\u0648').replace(/\u0626/g, '\u064A')
+      .replace(/\s+/g, ' ').trim().toLowerCase();
+  }
+  function tokens(q) {
+    return norm(q).split(' ').filter(Boolean).map(function (t) { return t.replace(/^\u0627\u0644/, ''); });
+  }
+  function apply() {
+    var list = document.getElementById('list');
+    if (!list) { return; }
+    var ts = tokens(inp.value);
+    var cards = list.querySelectorAll('.card');
+    for (var i = 0; i < cards.length; i++) {
+      var nm = cards[i].querySelector('.nm');
+      var nn = norm(nm ? nm.textContent : '');
+      var flat = nn.replace(/ /g, '');
+      var ok = !ts.length;
+      if (!ok) { ok = ts.every(function (t) { return nn.indexOf(t) >= 0 || flat.indexOf(t) >= 0; }); }
+      cards[i].style.display = ok ? '' : 'none';
+    }
+  }
+  inp.addEventListener('input', apply);
+  var list0 = document.getElementById('list');
+  if (list0) { try { new MutationObserver(apply).observe(list0, { childList: true }); } catch (e) {} }
+  var tools = document.querySelector('#paneLive .tools');
+  if (tools) { tools.insertBefore(inp, tools.firstChild); }
+})();
