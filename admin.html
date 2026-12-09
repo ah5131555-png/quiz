@@ -157,6 +157,8 @@ textarea{min-height:64px;resize:vertical}
   if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.js', {scope:'./', updateViaCache:'none'}).catch(function(){}); } catch(e) {} }
   setTimeout(chk, 1000);
   setInterval(chk, 30000);
+  document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'visible') { setTimeout(chk, 300); } });
+  window.addEventListener('pageshow', function(ev){ if (ev && ev.persisted) { setTimeout(chk, 300); } });
 })();
 </script>
 </body>
