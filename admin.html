@@ -16,12 +16,12 @@
 <style>
 :root{--bg:#0b1f3a;--bg2:#0f2a4a;--gold:#dcbc73;--ink:#f3ead3;--mut:#b6c4d6;--line:rgba(220,188,115,.35);--ok:#7fd4a1;--bad:#ff8a8a;--warn:#ffd166;--teal:#6cc3b3}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;background:linear-gradient(165deg,var(--bg),var(--bg2) 70%,var(--bg));color:var(--ink);font-family:'IBM Plex Sans Arabic',Tahoma,Arial,sans-serif}
-body{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);display:flex;flex-direction:column}
-#wrap{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px}
-h1{font-size:19px;color:var(--gold);margin-bottom:2px}
+html,body{height:100%;background:linear-gradient(165deg,var(--bg),var(--bg2) 70%,var(--bg));color:var(--ink);font-family:'IBM Plex Sans Arabic',Tahoma,Arial,sans-serif;background-attachment:fixed}
+body{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);display:flex;flex-direction:column;min-height:100%}
+#wrap{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 14px calc(24px + env(safe-area-inset-bottom))}
+h1{font-size:19px;line-height:1.65;color:var(--gold);margin-bottom:2px;padding-top:2px}
 .sub{color:var(--mut);font-size:12.5px;margin-bottom:12px}
-.tabs{display:flex;gap:8px;margin-bottom:12px}
+.tabs{display:flex;gap:8px;margin:10px 0 12px}
 .tab{flex:1;padding:9px 6px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--ink);font-family:inherit;font-size:14px;font-weight:700}
 .tab.on{background:rgba(220,188,115,.18);color:var(--gold);border-color:var(--gold)}
 .tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
@@ -73,7 +73,6 @@ textarea{min-height:64px;resize:vertical}
 
   <div id="denied">
     <div>الصفحة دي مش متاحة.</div>
-  </div>
   </div>
 
   <div id="app" style="display:none">
