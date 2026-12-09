@@ -128,7 +128,12 @@
       try { localStorage.setItem(CACHE_KEY, JSON.stringify({ rows: rows, closed: !!d.closed, now: d.now || Math.floor(Date.now() / 1000) })); } catch (e0) {}
     }
     var html = rows.map(rowHtml).join('');
-    $('list').innerHTML = html || "<div class='empty'>لا يوجد طلاب دخلوا بعد</div>";
+    $('list').innerHTML = html || "<div class='empty'>مفيش حد دخل لسه</div>";
+    var qn = $('quizNow');
+    if (qn) {
+      if (d.quizTitle) { qn.style.display = 'inline'; qn.textContent = 'الكويز: ' + d.quizTitle; }
+      else { qn.style.display = 'none'; }
+    }
     $('count').textContent = 'عدد الداخلين: ' + rows.filter(function (r) { return r.status !== 'blocked' && r.status !== 'allowed'; }).length;
     $('lastup').textContent = d.now ? ('آخر تحديث: ' + t(d.now)) : '';
     window.__closed = !!d.closed;
