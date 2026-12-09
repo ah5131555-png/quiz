@@ -109,13 +109,15 @@ textarea{min-height:64px;resize:vertical}
         <label for="pdfFile">ملف الـ PDF</label>
         <input type="file" id="pdfFile" accept="application/pdf,.pdf">
         <label for="chNo">الفصل</label>
-        <input type="text" id="chNo" placeholder="مثال: 1 أو الأول أو الثاني">
+        <input type="text" id="chNo" placeholder="مثال: 6 أو من الفصل السادس إلى الفصل التاسع">
         <label for="newTitle">اسم الكويز اللي هيظهر للطلبة</label>
         <input type="text" id="newTitle" placeholder="كويز: …">
         <label for="newSub">السطر اللي تحت الاسم</label>
         <input type="text" id="newSub" placeholder="مقرر نظم معلومات المؤسسات — إعداد م. أحمد حسام">
         <label for="perA">عدد الأسئلة لكل طالب</label>
         <input type="text" id="perA" placeholder="15">
+        <label for="minsA">مدة الكويز بالدقايق</label>
+        <input type="text" id="minsA" placeholder="20">
         <div class="tools" style="margin-top:12px">
           <button class="btn gold" id="extractBtn">اقرأ الملف واستخرج أسئلة الفصل</button>
         </div>
@@ -136,10 +138,10 @@ textarea{min-height:64px;resize:vertical}
 <script>
 (function(){document.addEventListener('gesturestart',function(e){e.preventDefault();},false);document.addEventListener('gesturechange',function(e){e.preventDefault();},false);document.addEventListener('gestureend',function(e){e.preventDefault();},false);document.addEventListener('dblclick',function(e){e.preventDefault();},{passive:false});})();
 </script>
-<script>window.QZ_ADMIN_BUILD='2026-12-09-04';</script>
-<script src="config.js?v=2026-12-09-04"></script>
-<script src="quiz-switch.js?v=2026-12-09-04"></script>
-<script src="admin.js?v=2026-12-09-04"></script>
+<script>window.QZ_ADMIN_BUILD='2026-12-09-05';</script>
+<script src="config.js?v=2026-12-09-05"></script>
+<script src="quiz-switch.js?v=2026-12-09-05"></script>
+<script src="admin.js?v=2026-12-09-05"></script>
 <script>
 (function(){
   var b = window.QZ_ADMIN_BUILD;
