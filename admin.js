@@ -87,7 +87,14 @@
     if (!r.prog || !r.prog.cur) return 'لسه بادئ';
     var s = 'سؤال ' + r.prog.cur + ' من ' + (r.perAttempt || 15);
     s += (r.prog.sel >= 0 ? (' · اختار ' + (OL[r.prog.sel] || '')) : ' · لسه مختارش');
-    s += ' · جاوب ' + r.prog.answered;
+    var an = r.prog.answered;
+    if (typeof an !== 'number') {
+      var arr = r.prog.all;
+      if (typeof arr === 'string') { try { arr = JSON.parse(arr); } catch (eA1) { arr = null; } }
+      if (arr && arr.length) { an = 0; for (var ai = 0; ai < arr.length; ai++) { if (Number(arr[ai]) >= 0) an++; } }
+      else { an = null; }
+    }
+    if (an !== null) s += ' · جاوب ' + an;
     return s;
   }
 
