@@ -320,7 +320,13 @@
             return;
           }
           draft = p;
-          $('extractMsg').textContent = 'لقيت ' + p.count + ' سؤال في الفصل ' + ch + '. راجعهم تحت.';
+          var wantN = Number($('perA').value.trim()) || 0;
+          var msgN = 'لقيت ' + p.count + ' سؤال في الفصل ' + ch + '. راجعهم تحت.';
+          if (wantN && wantN > p.count) {
+            msgN += ' الفصل فيه ' + p.count + ' سؤال بس، فالكويز هيبقى ' + p.count + ' لكل طالب.';
+            $('perA').value = String(p.count);
+          }
+          $('extractMsg').textContent = msgN;
           renderReview(p);
         });
       }).catch(function () {
