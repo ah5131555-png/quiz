@@ -155,7 +155,7 @@
 
   function load() {
     var now = Date.now();
-    if (inflightAt) { if (now - inflightAt < 12000) return; fails++; if (fails >= 6) { location.reload(); return; } }
+    if (inflightAt) { if (now - inflightAt < 12000) return; fails++; inflightAt = 0; $('net').style.display = 'block'; $('net').textContent = 'الاتصال بطيء — بحاول تاني…'; return; }
     var my = ++reqSeq;
     inflightAt = now;
     api('adminTick', { v: window.__v || 0 }).then(function (d) {
@@ -175,7 +175,7 @@
       if (my !== reqSeq) return;
       inflightAt = 0; fails++;
       $('net').style.display = 'block';
-      if (fails >= 6) { location.reload(); }
+      $('net').textContent = 'مشكلة في الاتصال — بحاول تاني تلقائيًا…';
     });
   }
 
@@ -420,6 +420,10 @@
         $('reviewList').innerHTML = '';
         draft = null;
         loadMeta();
+        api('quizzes').then(function (qj) {
+          if (qj && qj.ok && qj.liveId) { try { localStorage.setItem('qz_quiz', qj.liveId); } catch (e6) {} }
+          setTimeout(function () { location.reload(); }, 700);
+        }).catch(function () { setTimeout(function () { location.reload(); }, 700); });
       } else {
         $('pubMsg').textContent = 'مش قادر أنشر: ' + ((r && (r.error || (r.details && r.details.join(', ')))) || 'خطأ');
       }
