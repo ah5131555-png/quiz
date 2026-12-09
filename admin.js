@@ -96,7 +96,8 @@
   function rowHtml(r) {
     var h = "<div class='card' data-a='" + r.attempt + "'>";
     h += "<div class='row'><div><div class='nm'>" + esc(r.name) +
-      "<span class='tag st-" + r.status + "'>" + (LBL[r.status] || r.status) + '</span></div>';
+      "<span class='tag st-" + r.status + "'>" + (LBL[r.status] || r.status) + '</span>' +
+      (r.carry ? "<span class='tag carry'>من الكويز السابق — لسه بيحل</span>" : '') + '</div>';
     if (r.devId) {
       h += "<div class='dev'>" + esc(r.devId) + (r.dev ? ' · ' + esc(r.dev) : '') + (r.devIp ? ' · ' + esc(r.devIp) : '') + '</div>';
     }
@@ -134,7 +135,16 @@
       if (d.quizTitle) { qn.style.display = 'inline'; qn.textContent = 'الكويز: ' + d.quizTitle; }
       else { qn.style.display = 'none'; }
     }
-    $('count').textContent = 'عدد الداخلين: ' + rows.filter(function (r) { return r.status !== 'blocked' && r.status !== 'allowed'; }).length;
+    var ownRows = rows.filter(function (r) { return !r.carry && r.status !== 'blocked' && r.status !== 'allowed'; });
+    var carriedRows = rows.filter(function (r) { return !!r.carry; });
+    $('count').textContent = 'عدد الداخلين: ' + ownRows.length;
+    var ctag = $('carryTag');
+    if (ctag) {
+      if (carriedRows.length) {
+        ctag.style.display = 'inline';
+        ctag.textContent = 'لسه بيحل من الكويز السابق: ' + carriedRows.length + (carriedRows[0].carryFrom ? (' (' + carriedRows[0].carryFrom + ')') : '');
+      } else { ctag.style.display = 'none'; }
+    }
     $('lastup').textContent = d.now ? ('آخر تحديث: ' + t(d.now)) : '';
     window.__closed = !!d.closed;
     renderClose();
