@@ -69,7 +69,7 @@
     $('tabQuiz').classList.toggle('on', !live);
     $('paneLive').style.display = live ? 'block' : 'none';
     $('paneQuiz').style.display = live ? 'none' : 'block';
-    if (!live) { loadMeta(); }
+    if (!live) { loadMeta(); if (!BOOKS.length) { loadBooks(); } }
   }
 
   /* ---------------- live board ---------------- */
@@ -490,10 +490,13 @@
     $('bookInfo').innerHTML = txt;
     try { localStorage.setItem('qz_book', b.id); } catch (e) {}
   }
+  var bookTries = 0;
   function loadBooks() {
+    function again() { bookTries++; if (bookTries <= 4) { setTimeout(loadBooks, 1200 * bookTries); } }
     return api('books').then(function (r) {
-      if (r && r.ok && r.list) { BOOKS = r.list; renderBooks(); }
-    }).catch(function () {});
+      if (r && r.ok && r.list) { bookTries = 0; BOOKS = r.list; renderBooks(); return; }
+      again();
+    }).catch(again);
   }
   $('bookSel').onchange = showBook;
 
