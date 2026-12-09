@@ -472,9 +472,8 @@
     if (!ch) { $('extractMsg').textContent = 'اكتب الفصل أو مدى الفصول.'; return; }
     var b = this; b.disabled = true; b.textContent = 'بنولّد الأسئلة…';
     var want = Math.max(20, Number($('perA').value.trim()) || 0);
-    var all = [], k = 0, total = 1, diag = null, first = true;
-    function step() {
-      $('extractMsg').textContent = 'بنولّد الأسئلة من ' + bk.name + ' — جزء ' + (k + 1) + ' من ' + total + '…';
+    var all = [], k = 0, total = 1, diag = null, first = true, errs = [];
+    function one(tries) {
       return api('bookGen', { bookId: bk.id, chapter: ch, chunkIndex: k, want: want }).then(function (r) {
         if (!r || !r.ok) { throw new Error((r && r.error) || 'gen'); }
         if (first) {
@@ -483,12 +482,16 @@
           if (!r.sliced) { return { sliced: false, diag: diag }; }
           total = r.totalChunks || 1;
         }
-        all = all.concat(r.questions || []);
+        var qs = r.questions || [];
+        if (!qs.length && tries > 0) { return one(tries - 1); }
+        if (!qs.length && r.err) { errs.push(String(r.err).slice(0, 40)); }
+        all = all.concat(qs);
         k++;
-        if (k < total) { return step(); }
-        return { sliced: true, diag: diag };
+        if (k < total) { return one(1); }
+        return { sliced: true, diag: diag, errs: errs };
       });
     }
+    function step() { return one(1); }
     step().then(function (res) {
       b.disabled = false; b.textContent = 'ولّد أسئلة الفصل';
       if (!res || !res.sliced) {
@@ -497,7 +500,14 @@
       }
       var qs = dedupeQs(all);
       prefillTitle({ diag: res.diag }, ch);
-      if (!qs.length) { $('extractMsg').textContent = whyEmpty({ sliced: true, diag: res.diag, sliceInfo: null, gen: { made: 0 } }, ch); return; }
+      if (!qs.length) {
+        if (res.errs && res.errs.length) {
+          $('extractMsg').textContent = 'خدمة توليد الأسئلة مشغولة دلوقتي (' + res.errs[0] + '). الفصل نفسه اتقرا تمام — دوس «ولّد أسئلة الفصل» تاني بعد دقيقة.';
+          return;
+        }
+        $('extractMsg').textContent = whyEmpty({ sliced: true, diag: res.diag, sliceInfo: null, gen: { made: 0 } }, ch);
+        return;
+      }
       var wantN = Number($('perA').value.trim()) || 0;
       var msg = 'ولّدت ' + qs.length + ' سؤال من ' + (res.diag && (res.diag.chapters || []).length ? ('الفصل ' + (res.diag.chapters || []).map(function (c) { return c.no; }).join(' و')) : 'الكتاب') + '. راجعهم كلهم، وعدّل أو اشيل أي سؤال مش عاجبك قبل النشر.';
       if (wantN && wantN > qs.length) { msg += ' عدد الأسئلة لكل طالب أكبر من عدد الأسئلة المتاحة، فهيبقى ' + qs.length + ' لكل طالب.'; $('perA').value = String(qs.length); }
