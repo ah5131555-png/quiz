@@ -617,6 +617,45 @@
   /* ---------- boot ---------- */
   loadMeta();
   resumePending();
+
+  /* ---------- trial mode (no sheet row, nothing saved) ---------- */
+  if (TRIAL) {
+    S.trial = true;
+    $('s-start').style.display = 'none';
+    api('trial', { trial: TRIAL }).then(function (d) {
+      if (!d || !d.ok) {
+        S.trial = false;
+        $('s-start').style.display = '';
+        err('التجربة مش متاحة دلوقتي.');
+        return;
+      }
+      S.qs = d.questions || [];
+      S.key = d.key || [];
+      S.ans = S.qs.map(function () { return -1; });
+      S.cur = 0; S.pq = null; S.progKey = '';
+      S.deadline = (d.serverNow + d.duration) * 1000;
+      S.offset = d.serverNow * 1000 - Date.now();
+      $('stname').textContent = 'تجربة';
+      $('s-quiz').style.display = 'flex';
+      $('topbar').style.display = 'flex';
+      var nb = document.createElement('div');
+      nb.style.cssText = 'background:rgba(220,188,115,.14);border:1px solid rgba(220,188,115,.5);color:#dcbc73;border-radius:10px;padding:8px 10px;margin-bottom:8px;font-size:13px;text-align:center';
+      nb.textContent = 'دي تجربة — مفيش حاجة بتتسجل ومفيش درجة بتتحفظ.';
+      var wrapEl = $('s-quiz');
+      if (wrapEl && wrapEl.firstChild) { wrapEl.insertBefore(nb, wrapEl.firstChild); } else if (wrapEl) { wrapEl.appendChild(nb); }
+      render();
+      S.tickT = setInterval(function () {
+        var left = Math.max(0, S.deadline - (Date.now() + S.offset));
+        var m = Math.floor(left / 60000), sec = Math.floor(left % 60000 / 1000);
+        if ($('timer')) { $('timer').textContent = pad(m) + ':' + pad(sec); $('timer').className = 'timer' + (left < 60000 ? ' low' : ''); }
+        if (left <= 0 && !S.over) { doSubmit(true); }
+      }, 500);
+    }).catch(function () {
+      S.trial = false;
+      $('s-start').style.display = '';
+      err('التجربة مش متاحة دلوقتي.');
+    });
+  }
 })();
 
 /* ---- نتيجتي: read-only look at a student's own result on this phone ---- */
@@ -702,43 +741,4 @@
       });
     };
   });
-
-  /* ---------- trial mode (no sheet row, nothing saved) ---------- */
-  if (TRIAL) {
-    S.trial = true;
-    $('s-start').style.display = 'none';
-    api('trial', { trial: TRIAL }).then(function (d) {
-      if (!d || !d.ok) {
-        S.trial = false;
-        $('s-start').style.display = '';
-        err('التجربة مش متاحة دلوقتي.');
-        return;
-      }
-      S.qs = d.questions || [];
-      S.key = d.key || [];
-      S.ans = S.qs.map(function () { return -1; });
-      S.cur = 0; S.pq = null; S.progKey = '';
-      S.deadline = (d.serverNow + d.duration) * 1000;
-      S.offset = d.serverNow * 1000 - Date.now();
-      $('stname').textContent = 'تجربة';
-      $('s-quiz').style.display = 'flex';
-      $('topbar').style.display = 'flex';
-      var nb = document.createElement('div');
-      nb.style.cssText = 'background:rgba(220,188,115,.14);border:1px solid rgba(220,188,115,.5);color:#dcbc73;border-radius:10px;padding:8px 10px;margin-bottom:8px;font-size:13px;text-align:center';
-      nb.textContent = 'دي تجربة — مفيش حاجة بتتسجل ومفيش درجة بتتحفظ.';
-      var wrapEl = $('s-quiz');
-      if (wrapEl && wrapEl.firstChild) { wrapEl.insertBefore(nb, wrapEl.firstChild); } else if (wrapEl) { wrapEl.appendChild(nb); }
-      render();
-      S.tickT = setInterval(function () {
-        var left = Math.max(0, S.deadline - (Date.now() + S.offset));
-        var m = Math.floor(left / 60000), sec = Math.floor(left % 60000 / 1000);
-        if ($('timer')) { $('timer').textContent = pad(m) + ':' + pad(sec); $('timer').className = 'timer' + (left < 60000 ? ' low' : ''); }
-        if (left <= 0 && !S.over) { doSubmit(true); }
-      }, 500);
-    }).catch(function () {
-      S.trial = false;
-      $('s-start').style.display = '';
-      err('التجربة مش متاحة دلوقتي.');
-    });
-  }
 })();
