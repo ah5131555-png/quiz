@@ -90,10 +90,6 @@ textarea{min-height:64px;resize:vertical}
         <span class="pill" id="lastup"></span>
         <button class="btn red" id="closeBtn">اقفل الكويز دلوقتي</button>
         <span class="pill" id="closedTag" style="display:none;color:var(--bad);font-weight:700">الكويز مقفول</span>
-        <select id="expOrder" style="max-width:160px;padding:6px 8px;font-size:12.5px">
-          <option value="time">ترتيب الدخول</option>
-          <option value="name">أبجديًا بالاسم</option>
-        </select>
         <button class="btn green" id="expBtn">تصدير كشف النتائج</button>
       </div>
       <div id="list"></div>
@@ -140,8 +136,28 @@ textarea{min-height:64px;resize:vertical}
 <script>
 (function(){document.addEventListener('gesturestart',function(e){e.preventDefault();},false);document.addEventListener('gesturechange',function(e){e.preventDefault();},false);document.addEventListener('gestureend',function(e){e.preventDefault();},false);document.addEventListener('dblclick',function(e){e.preventDefault();},{passive:false});})();
 </script>
-<script src="config.js?v=20261209b"></script>
-<script src="quiz-switch.js?v=20261210a"></script>
-<script src="admin.js?v=20261210d"></script>
+<script>window.QZ_ADMIN_BUILD='2026-12-09-02';</script>
+<script src="config.js?v=2026-12-09-02"></script>
+<script src="quiz-switch.js?v=2026-12-09-02"></script>
+<script src="admin.js?v=2026-12-09-02"></script>
+<script>
+(function(){
+  var b = window.QZ_ADMIN_BUILD;
+  function fresh(){ return '?t=' + Date.now(); }
+  function chk(){
+    fetch('version.json' + fresh(), {cache:'no-store'}).then(function(r){return r.json();}).then(function(j){
+      if (!j || !j.build || j.build === b) return;
+      if (/[?&]b=/.test(location.search)) return;
+      var tried = ''; try { tried = sessionStorage.getItem('qz_ver_try') || ''; } catch(e) {}
+      if (tried === j.build) return;
+      try { sessionStorage.setItem('qz_ver_try', j.build); } catch(e) {}
+      var u = new URL(location.href); u.searchParams.set('b', j.build); location.replace(u.toString());
+    }).catch(function(){});
+  }
+  if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.js', {scope:'./', updateViaCache:'none'}).catch(function(){}); } catch(e) {} }
+  setTimeout(chk, 1000);
+  setInterval(chk, 30000);
+})();
+</script>
 </body>
 </html>
