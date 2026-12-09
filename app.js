@@ -65,8 +65,9 @@
   }
 
   /* ---------- meta (quiz title / counts) ---------- */
+  var S_quiz = '';
   function loadMeta() {
-    api('meta').then(function (m) {
+    api('meta', { quiz: S_quiz }).then(function (m) {
       if (!m || !m.ok) return;
       S.meta = m;
       if (m.title) { $('metaTitle').textContent = m.title; document.title = m.title + ' — م. أحمد حسام'; }
@@ -76,6 +77,41 @@
     }).catch(function () {});
   }
   function pad(n) { return (n < 10 ? '0' : '') + n; }
+
+  function loadQuizPick() {
+    api('quizList').then(function (d) {
+      if (!d || !d.ok || !d.list) { return; }
+      var open = [];
+      for (var i = 0; i < d.list.length; i++) { if (d.list[i] && d.list[i].closed === false) { open.push(d.list[i]); } }
+      var box = $('quizPick'), sel = $('quizSel2'), btn = $('startBtn');
+      if (!open.length) {
+        S_quiz = '';
+        if (box) { box.style.display = 'none'; }
+        if (btn) { btn.disabled = true; btn.textContent = '\u0645\u0641\u064a\u0634 \u0643\u0648\u064a\u0632 \u0645\u0641\u062a\u0648\u062d \u062f\u0644\u0648\u0642\u062a\u064a'; }
+        return;
+      }
+      if (btn) { btn.disabled = false; if (btn.textContent === '\u0645\u0641\u064a\u0634 \u0643\u0648\u064a\u0632 \u0645\u0641\u062a\u0648\u062d \u062f\u0644\u0648\u0642\u062a\u064a') { btn.textContent = '\u0627\u0628\u062f\u0623 \u0627\u0644\u0643\u0648\u064a\u0632'; } }
+      if (open.length === 1) {
+        if (box) { box.style.display = 'none'; }
+        if (S_quiz !== open[0].id) { S_quiz = open[0].id; loadMeta(); }
+        return;
+      }
+      if (box && sel) {
+        box.style.display = '';
+        var html = '';
+        for (var j = 0; j < open.length; j++) { html += '<option value="' + open[j].id + '">' + open[j].title + '</option>'; }
+        if (sel.innerHTML !== html) {
+          sel.innerHTML = html;
+          sel.value = open[0].id;
+          sel.onchange = function () { S_quiz = sel.value; loadMeta(); };
+          S_quiz = sel.value;
+          loadQuizPick();
+  setInterval(function () { try { if ($('s-start') && $('s-start').style.display !== 'none') { loadQuizPick(); } } catch (e) {} }, 30000);
+        }
+      }
+    }).catch(function () {});
+  }
+
 
   /* ---------- start ---------- */
   var S_group = '';
@@ -89,7 +125,7 @@
   });
 
   function startGo(n, tries) {
-    api('start', { name: n, group: S_group, did: S_did, ua: S_ua, uh: S_uh, ip: S_ip }).then(function (d) {
+    api('start', { name: n, group: S_group, did: S_did, ua: S_ua, uh: S_uh, ip: S_ip, quiz: S_quiz }).then(function (d) {
       if (!d || !d.ok) {
         if (d && d.busy && tries < 60) {
           $('startBtn').textContent = 'جاري الدخول...';
@@ -615,7 +651,8 @@
   if (!/[?&]b=/.test(location.search)) { setInterval(checkVersion, 60000); setTimeout(checkVersion, 1500); }
 
   /* ---------- boot ---------- */
-  loadMeta();
+  loadQuizPick();
+  setInterval(function () { try { if ($('s-start') && $('s-start').style.display !== 'none') { loadQuizPick(); } } catch (e) {} }, 30000);
   resumePending();
 
   /* ---------- trial mode (no sheet row, nothing saved) ---------- */
