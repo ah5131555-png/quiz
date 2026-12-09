@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0d1f33">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="كويز السكاشن">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=IBM+Plex+Mono:wght@400&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<title>كويز السكاشن — م. أحمد حسام</title>
+</head>
+<body>
+<div class="bar" id="topbar" style="display:none"><div><span id="stname"></span></div><div class="timer" id="timer">10:00</div></div>
+<div class="wrap">
+  <div class="card" id="s-start">
+    <h1 id="metaTitle">كويز السكاشن</h1>
+    <div class="divider"></div>
+    <div class="sub" id="metaSub">مقرر نظم معلومات المؤسسات — إعداد م. أحمد حسام</div>
+    <div class="rule"><span class="rt">الأسئلة والوقت</span>الكويز <span id="metaCount">15</span> سؤال اختيار من متعدد، والوقت <span id="metaMin">10</span> دقائق من لحظة البداية.</div>
+    <div class="rule"><span class="rt">أسئلة عشوائية</span>الأسئلة مختلفة من طالب لطالب، وكلها من الكتاب.</div>
+    <div class="rule warn"><span class="rt">تنبيه مهم</span>لو خرجت من صفحة الكويز لأي سبب — فتحت تطبيق تاني، قفلت الصفحة، أو نزلت من الشاشة — الكويز هيتقفل نهائي ومش هتعرف تدخل تاني.</div>
+    <div class="rule"><span class="rt">التسليم نهائي</span>زرار "تسليم الكويز" بيسلّم إجاباتك فورًا وبيقفل الكويز نهائي — مفيش مراجعة ولا تعديل بعد الضغط.</div>
+    <input type="text" id="name" placeholder="اكتب اسمك الثلاثي هنا" autocomplete="off">
+    <div class="seglbl">اختار مجموعتك:</div>
+    <div class="seg"><button type="button" class="segb" data-g="مجموعة 1">مجموعة 1</button><button type="button" class="segb" data-g="مجموعة 2">مجموعة 2</button></div>
+    <div class="seg segw"><button type="button" class="segb" data-g="مش عارف مجموعتي">مش عارف مجموعتي</button></div>
+    <div class="err" id="err0"></div>
+    <button class="btn" id="startBtn">ابدأ الكويز</button>
+  </div>
+
+  <div class="card" id="s-quiz" style="display:none">
+    <div class="prog"><div id="progfill" style="width:0%"></div></div>
+    <div class="qtext" id="qtext"></div>
+    <div id="opts"></div>
+    <div class="nav"><button class="btn ghost" id="prevBtn">السابق</button><button class="btn" id="nextBtn">التالي</button></div>
+    <button class="btn" id="submitBtn" style="display:none;margin-top:14px;background:linear-gradient(135deg,#6cc3b3,#3f9d8d);color:#0d1f33">تسليم الكويز</button>
+  </div>
+
+  <div class="card locked" id="s-locked" style="display:none">
+    <h1>اتقفل الكويز</h1>
+    <p id="lockwhy" style="margin-top:12px;line-height:2"></p>
+    <p style="margin-top:12px;color:#b2bfd1">لو في مشكلة حقيقية، كلم م. أحمد.</p>
+  </div>
+
+  <div class="card" id="s-done" style="display:none;text-align:center">
+    <video id="doneVid" playsinline loop preload="auto" style="width:170px;max-width:55%;height:auto;display:block;margin:2px auto 10px;border-radius:16px"></video>
+    <button class="btn ghost" id="sndBtn" style="display:none;margin:0 auto 10px;font-size:14px;padding:8px 18px">اضغط لتشغيل الصوت</button>
+    <button class="btn ghost" id="playBtn" style="display:none;margin:0 auto 10px;font-size:14px;padding:8px 18px">تشغيل الفيديو</button>
+    <h1>تم التسليم بنجاح</h1>
+    <div class="score" id="score"></div>
+    <p style="color:#b2bfd1">بالتوفيق يا بطل — م. أحمد حسام</p>
+    <button class="btn ghost" id="wrongsBtn" style="margin-top:16px">شوف الأسئلة اللي غلطت فيها</button>
+  </div>
+
+  <div class="card" id="s-wrongs" style="display:none">
+    <h1>مراجعة الغلط</h1>
+    <div class="divider"></div>
+    <div class="sub">دي الأسئلة اللي جاوبت عليها غلط — للمراجعة بس، التسليم خلاص اتسجّل ومفيش تعديل.</div>
+    <div class="cheer">متزعلش من الغلط، يا بطل. إنك تعرف غلطك دي أول خطوة إنك تتعلمه صح. راجع الأسئلة دي كويس وافهم غلطت في إيه، والمرة الجاية هتكون أحسن بإذن الله. بالتوفيق!</div>
+    <div id="wrongsList"></div>
+    <div class="notebox">
+      <div class="notelbl">عندك سؤال أو ملاحظة؟ اكتبها هنا وهتوصل لـ م. أحمد حسام</div>
+      <textarea id="noteTxt" maxlength="500" rows="3" placeholder="اكتب رسالتك هنا (حد أقصى 500 حرف)"></textarea>
+      <button class="btn" id="noteBtn" style="margin-top:10px">إرسال الرسالة</button>
+      <div id="noteMsg" class="notemsg"></div>
+    </div>
+    <button class="btn ghost" id="backBtn" style="margin-top:16px">رجوع</button>
+  </div>
+
+  <div class="foot">مقرر نظم معلومات المؤسسات © م. أحمد حسام</div>
+</div>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
