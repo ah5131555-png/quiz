@@ -108,7 +108,7 @@
     if (r.devId) {
       h += "<div class='dev'>" + esc(r.devId) + (r.dev ? ' · ' + esc(r.dev) : '') + (r.devIp ? ' · ' + esc(r.devIp) : '') + '</div>';
     }
-    h += '</div><div class="pill">' + (r.status === 'submitted' ? (r.score + ' / ' + r.total) : '') + '</div></div>';
+    h += '</div><div class="pill">' + (r.status === 'submitted' ? (r.score + ' من ' + r.total) : '') + '</div></div>';
     if (r.fpN) { h += "<div class='fp'>⚠ نفس الشبكة/نوع الموبايل مع " + esc(r.fpN) + ' طالب</div>'; }
     if (r.cheat) { h += "<div class='cheat'>غش محتمل<div class='cheatw'>" + esc(r.cheatWhy) + '</div></div>'; }
     var esLine = '';
@@ -259,7 +259,7 @@
     var d = detData[a];
     if (!d || !d.ok) { box.innerHTML = '<div class="meta">مش قادر أجيب التفاصيل</div>'; return; }
     var esN = Number(d.essayN) || 0, esM = Number(d.essayMarked) || 0;
-    var h = "<div><b>صح: " + d.right + ' · غلط: ' + d.wrong + ' · لم يجب: ' + d.blank + ' · الدرجة: ' + d.score + ' / ' + d.total + '</b>';
+    var h = "<div><b>صح: " + d.right + ' · غلط: ' + d.wrong + ' · لم يجب: ' + d.blank + ' · الدرجة: ' + d.score + ' من ' + d.total + '</b>';
     if (esN) { h += "<div class='meta'>مقالي: " + esN + ' — اتصحح منهم ' + esM + '</div>'; }
     h += '</div>';
     (d.items || []).forEach(function (it) {
@@ -405,8 +405,11 @@
     box.value = nm;
     lastPrefill = nm;
   }
-  function whyEmpty(p, ch) {
+  function whyEmpty(p, ch, gtype, glevel) {
     var d = (p && p.diag) || {};
+    var tName = { mcq: 'اختيار من متعدد', tf: 'صح وغلط', essay: 'مقالية', mixed: 'متنوعة' }[String(gtype || 'mcq')] || 'اختيار من متعدد';
+    var lName = { easy: 'سهل', medium: 'متوسط', hard: 'صعب', mixed: 'متنوع' }[String(glevel || 'mixed')] || 'متنوع';
+    var lPart = (lName === 'متنوع') ? '' : (' بمستوى ' + lName);
     var g = (p && p.gen) || null;
     var found = d.found || [];
     var want = d.want || {};
@@ -422,7 +425,7 @@
     }
     var pg = (d.pages && d.pages.first) ? ('صفحات ' + d.pages.first + '–' + d.pages.last + '، ') : '';
     var nm2 = (d.chapters || []).map(function (c) { return 'الفصل ' + c.no; }).join(' و');
-    var s2 = 'لقيت ' + (nm2 || 'الفصل') + ' (' + pg + 'حوالي ' + Math.round(((p.sliceInfo && p.sliceInfo.to - p.sliceInfo.from) || 0) / 1000) + ' ألف حرف)، بس مفيش أسئلة اختيار من متعدد مكتوبة في الكتاب.';
+    var s2 = 'لقيت ' + (nm2 || 'المادة') + ' (' + pg + 'حوالي ' + Math.round(((p.sliceInfo && p.sliceInfo.to - p.sliceInfo.from) || 0) / 1000) + ' ألف حرف)، بس المادة دي مكفّتش لأسئلة ' + tName + lPart + '.';
     if (g && g.errs && g.errs.length) { s2 += ' وحاولت أولّد أسئلة من المحتوى، والتوليد رجع خطأ: ' + String(g.errs[0]).slice(0, 70) + '.'; }
     else if (g && g.made === 0) { s2 += ' وحاولت أولّد أسئلة من المحتوى، مقدرتش أطلع أسئلة من النص ده.'; }
     else if (!g) { s2 += ' ومفتاح التوليد مش متظبط على السيرفر.'; }
@@ -597,14 +600,14 @@
       b.disabled = false; b.textContent = 'ولّد الأسئلة';
       if (st === 'noslice') {
         $('genProg').textContent = '';
-        $('extractMsg').textContent = whyEmpty({ sliced: false, diag: diag }, ch);
+        $('extractMsg').textContent = whyEmpty({ sliced: false, diag: diag }, ch, gtype, glevel);
         return;
       }
       prefillTitle({ diag: diag }, ch);
       if (!all.length) {
         $('genProg').textContent = '';
         if (errs.length) { $('extractMsg').textContent = 'خدمة التوليد مشغولة دلوقتي (' + errs[0] + '). المادة نفسها اتقرت تمام — دوس «ولّد الأسئلة» تاني بعد دقيقة.'; return; }
-        $('extractMsg').textContent = whyEmpty({ sliced: true, diag: diag, gen: { made: 0 } }, ch);
+        $('extractMsg').textContent = whyEmpty({ sliced: true, diag: diag, gen: { made: 0 } }, ch, gtype, glevel);
         return;
       }
       all.forEach(function (q, i3) { q.n = i3 + 1; });
