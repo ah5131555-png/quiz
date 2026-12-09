@@ -1,6 +1,6 @@
 {
-  "name": "لوحة الكويز — م. أحمد حسام",
-  "short_name": "لوحة الكويز",
+  "name": "Quiz",
+  "short_name": "Quiz",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "./admin.html",
@@ -9,7 +9,8 @@
   "background_color": "#0b1f3a",
   "theme_color": "#0b1f3a",
   "icons": [
-    { "src": "admin-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "admin-512.png", "sizes": "512x512", "type": "image/png" }
+    { "src": "admin-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "admin-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }
