@@ -240,7 +240,7 @@
     });
   };
   $('expBtn').onclick = function () {
-    var o = $('expOrder').value || 'time';
+    var o = 'time';
     var b = this; b.disabled = true; b.textContent = 'بيجهّز الكشف…';
     function rst() { b.disabled = false; b.textContent = 'تصدير كشف النتائج'; }
     api('adminReport', { order: o }).then(function (j) {
