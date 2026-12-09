@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1f3a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="لوحة الكويز">
+<meta name="robots" content="noindex,nofollow">
+<link rel="manifest" href="admin-manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
+<title>لوحة الكويز</title>
+<style>
+:root{--bg:#0b1f3a;--bg2:#0f2a4a;--gold:#dcbc73;--ink:#f3ead3;--mut:#b6c4d6;--line:rgba(220,188,115,.35);--ok:#7fd4a1;--bad:#ff8a8a;--warn:#ffd166;--teal:#6cc3b3}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:linear-gradient(165deg,var(--bg),var(--bg2) 70%,var(--bg));color:var(--ink);font-family:'IBM Plex Sans Arabic',Tahoma,Arial,sans-serif}
+body{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);display:flex;flex-direction:column}
+#wrap{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px}
+h1{font-size:19px;color:var(--gold);margin-bottom:2px}
+.sub{color:var(--mut);font-size:12.5px;margin-bottom:12px}
+.tabs{display:flex;gap:8px;margin-bottom:12px}
+.tab{flex:1;padding:9px 6px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--ink);font-family:inherit;font-size:14px;font-weight:700}
+.tab.on{background:rgba(220,188,115,.18);color:var(--gold);border-color:var(--gold)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+button{font-family:inherit;cursor:pointer}
+.btn{padding:7px 13px;border:0;border-radius:9px;background:#2c4a6e;color:var(--ink);font-size:13px}
+.btn.gold{background:var(--gold);color:#1b2430;font-weight:700}
+.btn.red{background:#a33;color:#fff}
+.btn.green{background:#2f6f4f;color:#fff}
+.btn.sm{padding:5px 10px;font-size:12px}
+.btn:disabled{opacity:.6}
+.pill{font-size:12px;color:var(--mut)}
+.card{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:14px;padding:12px 13px;margin-bottom:10px}
+.row{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.nm{font-weight:700;font-size:15px}
+.dev{font-family:ui-monospace,Menlo,monospace;font-size:10.5px;color:#8fa6bd;direction:ltr;text-align:right;margin-top:3px;word-break:break-all}
+.meta{color:var(--mut);font-size:12.5px;margin-top:6px;line-height:1.9}
+.tag{display:inline-block;border-radius:8px;padding:2px 8px;font-size:11.5px;font-weight:700;margin-inline-start:6px}
+.st-active{background:rgba(127,212,255,.15);color:#7fd4ff}
+.st-locked{background:rgba(255,138,138,.15);color:var(--bad)}
+.st-submitted{background:rgba(127,212,161,.15);color:var(--ok)}
+.st-expired{background:rgba(224,195,106,.15);color:#e0c36a}
+.st-blocked,.st-allowed{background:rgba(255,209,102,.15);color:var(--warn)}
+.cheat{margin-top:7px;background:rgba(198,40,40,.9);border:1px solid #ff6b6b;border-radius:9px;padding:5px 9px;font-size:12.5px;font-weight:700}
+.cheatw{font-weight:400;font-size:11.5px;margin-top:3px;line-height:1.7}
+.fp{color:var(--warn);font-size:11.5px;margin-top:5px}
+.note{color:var(--teal);font-size:12.5px;margin-top:6px;line-height:1.8}
+.det{background:#f7f9fc;color:#12233d;border-radius:10px;padding:9px 11px;margin-top:9px;font-size:12.5px;line-height:1.9}
+.det .ok{color:#1b5e20}.det .no{color:#b3261e}.det .bl{color:#8a6d00}
+.empty{text-align:center;color:var(--mut);padding:26px 0}
+#net{display:none;background:rgba(220,60,60,.2);border:1px solid rgba(220,60,60,.5);border-radius:10px;padding:8px 12px;font-size:13px;margin-bottom:10px}
+#denied{display:none;text-align:center;padding:60px 20px;color:var(--mut);line-height:2}
+label{display:block;font-size:13px;color:var(--gold);margin:12px 0 6px}
+input[type=text],input[type=file],select,textarea{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);font-family:inherit;font-size:14px}
+textarea{min-height:64px;resize:vertical}
+.q{border:1px solid var(--line);border-radius:12px;padding:11px;margin-bottom:10px;background:rgba(255,255,255,.04)}
+.q .qn{color:var(--gold);font-size:12.5px;margin-bottom:6px}
+.q .opts{margin-top:7px}
+.q .opt{display:flex;align-items:center;gap:7px;margin-top:5px;font-size:13.5px}
+.q .opt input[type=radio]{width:18px;height:18px;accent-color:#6cc3b3}
+.q input[type=text]{font-size:13.5px;padding:8px 10px}
+.warnbox{background:rgba(255,209,102,.12);border:1px solid var(--warn);color:var(--warn);border-radius:10px;padding:8px 11px;font-size:12.5px;margin-bottom:10px;line-height:1.8}
+.okbox{background:rgba(127,212,161,.12);border:1px solid var(--ok);color:var(--ok);border-radius:10px;padding:8px 11px;font-size:12.5px;margin-bottom:10px;line-height:1.8}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <h1>لوحة تحكم الكويز — م. أحمد حسام</h1>
+  <div class="sub" id="subline">تتحدث تلقائيًا كل ثانية</div>
+
+  <div id="denied">
+    <div>الصفحة دي مش متاحة.</div>
+  </div>
+
+  <div id="app" style="display:none">
+    <div class="tabs">
+      <button class="tab on" id="tabLive">المتابعة</button>
+      <button class="tab" id="tabQuiz">الكويز والأسئلة</button>
+    </div>
+
+    <div id="paneLive">
+      <div id="net">مشكلة في الاتصال — بعيد المحاولة تلقائيًا…</div>
+      <div class="tools">
+        <span class="pill" id="count"></span>
+        <span class="pill" id="lastup"></span>
+        <button class="btn red" id="closeBtn">اقفل الكويز دلوقتي</button>
+        <span class="pill" id="closedTag" style="display:none;color:var(--bad);font-weight:700">الكويز مقفول</span>
+        <select id="expOrder" style="max-width:160px;padding:6px 8px;font-size:12.5px">
+          <option value="time">ترتيب الدخول</option>
+          <option value="name">أبجديًا بالاسم</option>
+        </select>
+        <button class="btn green" id="expBtn">تصدير كشف النتائج</button>
+      </div>
+      <div id="list"></div>
+    </div>
+
+    <div id="paneQuiz" style="display:none">
+      <div class="card">
+        <div class="nm">الكويز الحالي</div>
+        <div class="meta" id="curQuiz">…</div>
+        <div class="tools" style="margin-top:10px">
+          <button class="btn" id="revertBtn">رجّع الكويز اللي قبله</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="nm">كويز جديد من ملف PDF</div>
+        <div class="meta">اختار الملف، اكتب رقم الفصل، وبعدها راجع الأسئلة وعدّل اللي تحبه قبل النشر. مفيش حاجة بتوصل للطلبة غير لما تضغط «انشر الكويز».</div>
+        <label for="pdfFile">ملف الـ PDF</label>
+        <input type="file" id="pdfFile" accept="application/pdf,.pdf">
+        <label for="chNo">الفصل</label>
+        <input type="text" id="chNo" placeholder="مثال: 1 أو الأول أو الثاني">
+        <label for="newTitle">اسم الكويز اللي هيظهر للطلبة</label>
+        <input type="text" id="newTitle" placeholder="كويز: …">
+        <label for="newSub">السطر اللي تحت الاسم</label>
+        <input type="text" id="newSub" placeholder="مقرر نظم معلومات المؤسسات — إعداد م. أحمد حسام">
+        <label for="perA">عدد الأسئلة لكل طالب</label>
+        <input type="text" id="perA" placeholder="15">
+        <div class="tools" style="margin-top:12px">
+          <button class="btn gold" id="extractBtn">اقرأ الملف واستخرج أسئلة الفصل</button>
+        </div>
+        <div id="extractMsg" class="meta"></div>
+      </div>
+      <div id="reviewWrap" style="display:none">
+        <div class="warnbox" id="reviewWarn"></div>
+        <div id="reviewList"></div>
+        <div class="tools">
+          <button class="btn gold" id="publishBtn">انشر الكويز</button>
+          <button class="btn" id="cancelPub">إلغاء</button>
+        </div>
+        <div id="pubMsg" class="meta"></div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="config.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>
