@@ -286,7 +286,7 @@
       if (d && d.ok && d.status === 'submitted' && typeof d.score !== 'undefined') {
         try { localStorage.removeItem('pendingSub'); } catch (e) {}
         var tot = d.total || S.qs.length;
-        $('score').textContent = d.score + ' / ' + tot;
+        $('score').textContent = d.score + ' من ' + tot;
         if (Number(d.essayPending) > 0) {
           var esEl = document.getElementById('essayNote');
           if (!esEl) { esEl = document.createElement('p'); esEl.id = 'essayNote'; esEl.style.cssText = 'color:#ffd166;margin-top:10px;line-height:1.9'; $('score').parentNode.insertBefore(esEl, $('score').nextSibling); }
@@ -320,7 +320,7 @@
       try { localStorage.removeItem('pendingSub'); } catch (e) {}
       if (!d || typeof d.score === 'undefined') return;
       var tot = d.total || S.qs.length || 15;
-      $('score').textContent = d.score + ' / ' + tot;
+      $('score').textContent = d.score + ' من ' + tot;
       if (d.score < tot) { $('wrongsBtn').style.display = 'inline-block'; try { prefetchWrongs(); } catch (eW) {} }
       $('s-start').style.display = 'none';
       $('s-quiz').style.display = 'none';
@@ -657,7 +657,7 @@
         if (!d || !d.ok) { msg.textContent = (d && d.error) || 'مش قادر أجيب النتيجة دلوقتي.'; return; }
         var h = '<div style="background:rgba(255,255,255,.06);border:1px solid rgba(220,188,115,.35);border-radius:12px;padding:12px;margin-bottom:10px">' +
           '<div style="font-size:15px;font-weight:700;margin-bottom:4px">' + esc(d.name) + '</div>' +
-          '<div style="font-size:17px;font-weight:700;color:#7fd4a1">' + d.score + ' / ' + d.total + '</div></div>';
+          '<div style="font-size:17px;font-weight:700;color:#7fd4a1">' + d.score + ' من ' + d.total + '</div></div>';
         if (d.wrong && d.wrong.length) {
           h += '<div style="color:#b6c4d6;margin-bottom:6px">الأسئلة اللي غلطت فيها:</div>';
           d.wrong.forEach(function (w) {
