@@ -82,6 +82,9 @@
       return '<option value="' + q.id + '">' + q.title + (q.live ? '' : ' — قديم') + '</option>';
     }).join('');
     sel.value = QUIZ;
+    var isLive = list.some(function (q) { return q.id === QUIZ && q.live; });
+    var cb = document.getElementById('closeBtn');
+    if (cb) { cb.style.display = isLive ? '' : 'none'; }
     sel.style.display = list.length > 1 ? 'inline-block' : 'none';
     sel.onchange = function () {
       QUIZ = this.value;
