@@ -12,3 +12,7 @@ body{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bot
 /* no zoom, no sideways drag */
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 html,body{overflow-x:hidden;max-width:100%;touch-action:pan-y}
+
+/* essay answer box */
+.essaybox{width:100%;min-height:150px;padding:12px;border-radius:12px;border:1px solid rgba(220,188,115,.4);background:rgba(255,255,255,.05);color:var(--ink);font-family:inherit;font-size:15px;line-height:1.9;resize:vertical}
+.essaybox:focus{outline:none;border-color:rgba(220,188,115,.8)}
