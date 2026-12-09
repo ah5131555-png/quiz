@@ -132,9 +132,26 @@
   };
 
   /* ---------- render ---------- */
+  function blankAns(a) { return (typeof a === 'number') ? (a < 0) : !String(a == null ? '' : a).trim(); }
+  function updSubmitLabel() {
+    var un = 0;
+    for (var i = 0; i < S.ans.length; i++) { if (blankAns(S.ans[i])) { un++; } }
+    var b = $('submitBtn');
+    if (b) { b.textContent = un > 0 ? ('تسليم الكويز (' + un + ' بدون إجابة)') : 'تسليم الكويز'; }
+  }
+
   function render() {
     var q = S.qs[S.cur];
     $('qtext').innerHTML = (S.cur + 1) + '. ' + fmtCode(q.q);
+    if (String(q.t) === 'essay') {
+      var curTxt = (typeof S.ans[S.cur] === 'string') ? S.ans[S.cur] : '';
+      $('opts').innerHTML = "<textarea id='essayBox' class='essaybox' rows='6' placeholder='اكتب إجابتك هنا'>" + curTxt.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</textarea>';
+      var ta = $('essayBox');
+      if (ta) {
+        ta.oninput = function () { S.ans[S.cur] = ta.value; progSend(); updSubmitLabel(); };
+      }
+      return;
+    }
     var h = '';
     q.o.forEach(function (o, i) {
       h += "<button class='opt" + (S.ans[S.cur] === i ? ' sel' : '') + "' data-i='" + i + "'><span class='ol'>" + ['أ', 'ب', 'ج', 'د', 'هـ'][i] + '</span>' + fmtCode(o) + '</button>';
@@ -146,9 +163,8 @@
     $('progfill').style.width = ((S.cur + 1) / S.qs.length * 100) + '%';
     $('prevBtn').style.visibility = S.cur === 0 ? 'hidden' : 'visible';
     $('nextBtn').style.visibility = S.cur === S.qs.length - 1 ? 'hidden' : 'visible';
-    var un = S.ans.filter(function (a) { return a < 0; }).length;
     $('submitBtn').style.display = (S.cur === S.qs.length - 1) ? 'block' : 'none';
-    $('submitBtn').textContent = un > 0 ? ('تسليم الكويز (' + un + ' بدون إجابة)') : 'تسليم الكويز';
+    updSubmitLabel();
     if (S.pq !== S.cur) { S.pq = S.cur; progSend(); }
     if (window.__qzAfterRender) { try { window.__qzAfterRender(); } catch (eA) {} }
   }
@@ -160,14 +176,15 @@
   function progSend() {
     if (!S.attempt || S.over) return;
     var un = 0;
-    S.ans.forEach(function (a) { if (a >= 0) un++; });
-    var key = S.cur + '|' + S.ans[S.cur] + '|' + un;
+    S.ans.forEach(function (a) { if (!blankAns(a)) { un++; } });
+    var key = S.cur + '|' + ((typeof S.ans[S.cur] === 'number') ? S.ans[S.cur] : String(S.ans[S.cur] || '').length) + '|' + un;
     if (key === S.progKey) return;
     if (S.progT) clearTimeout(S.progT);
     S.progT = setTimeout(function () {
-      var k = S.cur + '|' + S.ans[S.cur] + '|' + un;
+      var k = S.cur + '|' + ((typeof S.ans[S.cur] === 'number') ? S.ans[S.cur] : String(S.ans[S.cur] || '').length) + '|' + un;
       S.progKey = k;
-      api('prog', { attempt: S.attempt, token: S.token, cur: S.cur + 1, sel: S.ans[S.cur], un: un, all: JSON.stringify(S.ans) }).catch(function () {});
+      var selv = (typeof S.ans[S.cur] === 'number') ? S.ans[S.cur] : -1;
+      api('prog', { attempt: S.attempt, token: S.token, cur: S.cur + 1, sel: selv, un: un, all: JSON.stringify(S.ans) }).catch(function () {});
     }, 600);
   }
 
@@ -202,7 +219,7 @@
   function progStr() {
     if (!S.attempt) return '';
     var un = 0;
-    S.ans.forEach(function (a) { if (a >= 0) un++; });
+    S.ans.forEach(function (a) { if (!blankAns(a)) un++; });
     return (S.cur + 1) + '|' + (typeof S.ans[S.cur] === 'number' ? S.ans[S.cur] : -1) + '|' + un;
   }
 
@@ -270,6 +287,11 @@
         try { localStorage.removeItem('pendingSub'); } catch (e) {}
         var tot = d.total || S.qs.length;
         $('score').textContent = d.score + ' / ' + tot;
+        if (Number(d.essayPending) > 0) {
+          var esEl = document.getElementById('essayNote');
+          if (!esEl) { esEl = document.createElement('p'); esEl.id = 'essayNote'; esEl.style.cssText = 'color:#ffd166;margin-top:10px;line-height:1.9'; $('score').parentNode.insertBefore(esEl, $('score').nextSibling); }
+          esEl.textContent = 'في ' + d.essayPending + ' سؤال مقالي هيتصحح من م. أحمد، ودرجتك النهائية تظهر بعد التصحيح.';
+        }
         if (d.score < tot) { $('wrongsBtn').style.display = 'inline-block'; prefetchWrongs(); }
       } else if (d && d.ok && d.status === 'locked') {
         try { localStorage.removeItem('pendingSub'); } catch (e) {}
@@ -593,6 +615,8 @@
       '<div style="font-size:19px;font-weight:700;color:#dcbc73;margin-bottom:6px">نتيجتي</div>' +
       '<div style="font-size:13px;color:#b6c4d6;line-height:1.9;margin-bottom:12px">اكتب اسمك زي ما كتبته وقت الكويز. النتيجة تظهر بس على الموبايل اللي عملت بيه الكويز.</div>' +
       '<input id="myResName" type="text" placeholder="الاسم الثلاثي" style="width:100%;padding:12px;border-radius:10px;border:1px solid rgba(220,188,115,.35);background:rgba(255,255,255,.06);color:#f3ead3;font-family:inherit;font-size:15px">' +
+      '<div style="font-size:13px;color:#b6c4d6;margin:12px 0 6px">اختار الكويز</div>' +
+      '<select id="myResQuiz" style="width:100%;padding:12px;border-radius:10px;border:1px solid rgba(220,188,115,.35);background:#0f2a4a;color:#f3ead3;font-family:inherit;font-size:15px"><option value="">الكويز الحالي</option></select>' +
       '<button id="myResGo" type="button" style="margin-top:12px;width:100%;padding:12px;border-radius:10px;border:0;background:#dcbc73;color:#1b2430;font-family:inherit;font-size:15px;font-weight:700">اعرض نتيجتي</button>' +
       '<div id="myResMsg" style="margin-top:12px;font-size:13.5px;color:#ffd166;line-height:1.9"></div>' +
       '<div id="myResOut" style="margin-top:6px;font-size:13.5px;line-height:2"></div>' +
@@ -604,7 +628,20 @@
     var out = wrap.querySelector('#myResOut');
     var go = wrap.querySelector('#myResGo');
 
-    btn.onclick = function () { wrap.style.display = 'flex'; msg.textContent = ''; out.innerHTML = ''; inp.focus(); };
+    var qsel = wrap.querySelector('#myResQuiz');
+    function fillQuizzes() {
+      fetch(window.QZ_EXEC, {
+        method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'quizList' }), redirect: 'follow', cache: 'no-store'
+      }).then(function (r) { return r.json(); }).then(function (d) {
+        if (!d || !d.ok || !d.list || !d.list.length) { return; }
+        qsel.innerHTML = d.list.map(function (q) {
+          return '<option value="' + q.id + '">' + esc(q.title) + (q.live ? ' — الحالي' : '') + '</option>';
+        }).join('');
+        for (var i = 0; i < d.list.length; i++) { if (d.list[i].live) { qsel.value = d.list[i].id; } }
+      }).catch(function () {});
+    }
+    btn.onclick = function () { wrap.style.display = 'flex'; msg.textContent = ''; out.innerHTML = ''; fillQuizzes(); inp.focus(); };
     wrap.querySelector('#myResBack').onclick = function () { wrap.style.display = 'none'; };
 
     go.onclick = function () {
@@ -613,7 +650,7 @@
       go.disabled = true; go.textContent = 'بجيب نتيجتك…'; msg.textContent = ''; out.innerHTML = '';
       fetch(window.QZ_EXEC, {
         method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ action: 'myresult', name: n, did: did() }),
+        body: JSON.stringify({ action: 'myresult', name: n, did: did(), quiz: (qsel ? qsel.value : '') }),
         redirect: 'follow', cache: 'no-store'
       }).then(function (r) { return r.json(); }).then(function (d) {
         go.disabled = false; go.textContent = 'اعرض نتيجتي';
