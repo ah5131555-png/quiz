@@ -20,19 +20,7 @@
   })();
 
   var $ = function (id) { return document.getElementById(id); };
-  if (!TOK) {
-    $('denied').style.display = 'block';
-    var go = function () {
-      var raw = String($('keyIn').value || '').trim();
-      var mm = raw.match(/[?&#](?:admin|k)=([A-Za-z0-9_-]{8,})/) || raw.match(/^([A-Za-z0-9_-]{8,})$/);
-      if (!mm) { $('keyMsg').textContent = 'الرابط مش واضح — جرّب تلصقه كامل.'; return; }
-      try { localStorage.setItem(KEY_STORE, mm[1]); } catch (e) {}
-      location.replace(location.pathname);
-    };
-    $('keyGo').onclick = go;
-    $('keyIn').onkeydown = function (ev) { if (ev.key === 'Enter') { go(); } };
-    return;
-  }
+  if (!TOK) { $('denied').style.display = 'block'; return; }
   $('app').style.display = 'block';
 
   function api(action, payload) {
