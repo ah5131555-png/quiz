@@ -136,10 +136,10 @@ textarea{min-height:64px;resize:vertical}
 <script>
 (function(){document.addEventListener('gesturestart',function(e){e.preventDefault();},false);document.addEventListener('gesturechange',function(e){e.preventDefault();},false);document.addEventListener('gestureend',function(e){e.preventDefault();},false);document.addEventListener('dblclick',function(e){e.preventDefault();},{passive:false});})();
 </script>
-<script>window.QZ_ADMIN_BUILD='2026-12-09-02';</script>
-<script src="config.js?v=2026-12-09-02"></script>
-<script src="quiz-switch.js?v=2026-12-09-02"></script>
-<script src="admin.js?v=2026-12-09-02"></script>
+<script>window.QZ_ADMIN_BUILD='2026-12-09-03';</script>
+<script src="config.js?v=2026-12-09-03"></script>
+<script src="quiz-switch.js?v=2026-12-09-03"></script>
+<script src="admin.js?v=2026-12-09-03"></script>
 <script>
 (function(){
   var b = window.QZ_ADMIN_BUILD;
@@ -155,6 +155,7 @@ textarea{min-height:64px;resize:vertical}
     }).catch(function(){});
   }
   if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.js', {scope:'./', updateViaCache:'none'}).catch(function(){}); } catch(e) {} }
+  if (/[?&]b=/.test(location.search)) { try { var uu = new URL(location.href); uu.searchParams.delete('b'); history.replaceState(null, '', uu.pathname + (uu.search || '') + (uu.hash || '')); } catch (e) {} }
   setTimeout(chk, 1000);
   setInterval(chk, 30000);
   document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'visible') { setTimeout(chk, 300); } });
