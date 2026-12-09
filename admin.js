@@ -412,8 +412,7 @@
       api('trialStart').then(function (j) {
         tb.disabled = false;
         if (!j || !j.ok) { if ($('trialMsg')) { $('trialMsg').textContent = 'مش قادر أجهّز التجربة دلوقتي.'; } return; }
-        if ($('trialMsg')) { $('trialMsg').textContent = 'اتفتحت تجربة — مش هتتسجل في الشيت.'; }
-        window.open('https://ah5131555-png.github.io/quiz/?trial=' + j.trial, '_blank');
+        if ($('trialMsg')) { $('trialMsg').textContent = 'التجربة الكاملة لسه بتتبني — مش هتفتح حاجة دلوقتي ومفيش أي صف هيتسجل.'; }
       }).catch(function () { tb.disabled = false; if ($('trialMsg')) { $('trialMsg').textContent = 'مشكلة في الاتصال.'; } });
     }; }
     var sb = $('schBtn');
