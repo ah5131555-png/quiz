@@ -25,6 +25,19 @@
     }
   })();
 
+  var DEV = '';
+  try {
+    DEV = localStorage.getItem('qz_dev') || '';
+    if (!DEV) { DEV = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); localStorage.setItem('qz_dev', DEV); }
+  } catch (e) { DEV = ''; }
+  function showDevice() {
+    try {
+      var w = document.createElement('div');
+      w.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#0d1f33;color:#eef1f6;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:28px;font-family:inherit';
+      w.innerHTML = '<div style="font-size:20px;font-weight:800;margin-bottom:10px">الصفحة دي مش متاحة</div><div style="font-size:14px;line-height:1.9;color:#b6c4d6">اللوحة مربوطة بتليفون م. أحمد بس. لو ده تليفونه، كلّمه وهيشتغل من عنده في ثانية.</div>';
+      document.body.appendChild(w);
+    } catch (e2) {}
+  }
   var $ = function (id) { return document.getElementById(id); };
   function showDenied(msg) {
     var dn = $('denied');
@@ -41,13 +54,14 @@
 
   function api(action, payload) {
     var body = Object.assign({ action: action, admin: TOK }, payload || {});
+    body.did = DEV;
     return fetch(EXEC, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify(body),
       redirect: 'follow',
       cache: 'no-store'
-    }).then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); });
+    }).then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); }).then(function (j) { if (j && j.error === 'device') { showDevice(); } return j; });
   }
 
   function t(ts) {
@@ -171,11 +185,48 @@
     $('closedTag').style.display = window.__closed ? 'inline' : 'none';
   }
 
+  var AC = null;
+  function unlockAudio() { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') { AC.resume(); } } catch (e) {} }
+  document.addEventListener('touchstart', unlockAudio, { once: true });
+  document.addEventListener('click', unlockAudio, { once: true });
+  function beep() {
+    try {
+      AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+      if (AC.state === 'suspended') { AC.resume(); }
+      var t0 = AC.currentTime;
+      for (var i = 0; i < 3; i++) {
+        var o = AC.createOscillator(), g = AC.createGain();
+        o.type = 'sine'; o.frequency.value = 880;
+        g.gain.setValueAtTime(0.0001, t0 + i * 0.45);
+        g.gain.exponentialRampToValueAtTime(0.9, t0 + i * 0.45 + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + i * 0.45 + 0.35);
+        o.connect(g); g.connect(AC.destination);
+        o.start(t0 + i * 0.45); o.stop(t0 + i * 0.45 + 0.4);
+      }
+    } catch (e) {}
+  }
+  function alertNew(list) {
+    if (!list || !list.length) { return; }
+    beep();
+    var nm = list.map(function (r) { return r.name || ''; }).join(' \u00b7 ');
+    var el = document.getElementById('newBanner');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'newBanner';
+      el.style.cssText = 'position:fixed;left:8px;right:8px;top:8px;z-index:99999;background:#dcbc73;color:#101c2c;font-weight:800;font-size:17px;padding:14px 16px;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.45);text-align:center';
+      document.body.appendChild(el);
+    }
+    el.textContent = (list.length > 1 ? ('دخل ' + list.length + ' طلبة: ') : 'دخل طالب جديد: ') + nm;
+    el.style.display = 'block';
+    clearTimeout(window.__bnT);
+    window.__bnT = setTimeout(function () { el.style.display = 'none'; }, 9000);
+  }
   function scrollNew(rows) {
     if (!seen) { seen = {}; rows.forEach(function (r) { seen[r.attempt] = 1; }); return; }
     var fresh = [];
     rows.forEach(function (r) { if (!seen[r.attempt]) fresh.push(r.attempt); seen[r.attempt] = 1; });
     if (!fresh.length) return;
+    try { alertNew(rows.filter(function (r) { return fresh.indexOf(r.attempt) >= 0 && !r.carry && r.status !== 'blocked' && r.status !== 'allowed'; })); } catch (eAN) {}
     var el = document.querySelector("[data-a='" + fresh[0] + "']");
     if (el && el.scrollIntoView) { try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {} }
   }
@@ -264,14 +315,17 @@
     h += '</div>';
     (d.items || []).forEach(function (it) {
       if (String(it.t) === 'essay') {
-        var pts = (it.pts === 0 || it.pts === 1) ? it.pts : null;
+        var pts = (typeof it.pts === 'number') ? it.pts : null;
+        var srcTxt = (it.src === 'ai') ? 'صححه الذكاء الاصطناعي' : (it.src === 'manual' ? 'صححته بنفسك' : 'لسه ما اتصححش');
         h += "<div class='essayitem'><b>سؤال " + it.n + ' (مقالي):</b> ' + esc(it.q || '') +
           "<div class='ans'>إجابة الطالب: " + (it.yours ? esc(it.yours) : '<i>فاضي</i>') + '</div>' +
           (it.right ? ("<div class='model'>نقاط الإجابة: " + esc(it.right) + '</div>') : '') +
+          (it.why ? ("<div class='meta'>سبب الدرجة: " + esc(it.why) + '</div>') : '') +
           "<div class='markrow'>" +
-          "<button class='btn sm" + (pts === 1 ? ' green' : '') + "' data-essay='" + it.k + "' data-pts='1'>صح</button>" +
-          "<button class='btn sm" + (pts === 0 ? ' red' : '') + "' data-essay='" + it.k + "' data-pts='0'>غلط</button>" +
-          "<span class='meta'>" + (pts === null ? 'لسه ما اتصححش' : (pts === 1 ? 'متحسب صح' : 'متحسب غلط')) + '</span>' +
+          "<button class='btn sm" + (pts === 1 ? ' green' : '') + "' data-essay='" + it.k + "' data-pts='1'>كامل</button>" +
+          "<button class='btn sm" + (pts === 0.5 ? ' gold' : '') + "' data-essay='" + it.k + "' data-pts='0.5'>نص</button>" +
+          "<button class='btn sm" + (pts === 0 ? ' red' : '') + "' data-essay='" + it.k + "' data-pts='0'>صفر</button>" +
+          "<span class='meta'>" + (pts === null ? 'مستني تصحيح' : ('الدرجة ' + pts + ' من 1')) + ' · ' + srcTxt + '</span>' +
           '</div></div>';
         return;
       }
@@ -335,6 +389,12 @@
       back.textContent = 'رجوع للوحة';
       back.onclick = function () { wrap.remove(); };
       bar.appendChild(back);
+      var pr = document.createElement('button');
+      pr.className = 'btn';
+      pr.style.cssText = 'width:100%;padding:10px;margin-top:6px';
+      pr.textContent = '\u0637\u0628\u0627\u0639\u0629 / \u062d\u0641\u0638 PDF';
+      pr.onclick = function () { try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (eP) { try { window.print(); } catch (eP2) {} } };
+      bar.appendChild(pr);
       var fr = document.createElement('iframe');
       fr.style.cssText = 'flex:1;width:100%;border:0;background:#fff';
       fr.srcdoc = String(j.html);
@@ -343,6 +403,52 @@
       document.body.appendChild(wrap);
     }).catch(function () { rst(); b.textContent = 'مش قادر — جرّب تاني'; });
   };
+
+  /* ---- quiz tools: trial, schedule, backup ---- */
+  (function toolsWiring() {
+    var tb = $('trialBtn');
+    if (tb) { tb.onclick = function () {
+      tb.disabled = true; if ($('trialMsg')) { $('trialMsg').textContent = 'بجهّز التجربة…'; }
+      api('trialStart').then(function (j) {
+        tb.disabled = false;
+        if (!j || !j.ok) { if ($('trialMsg')) { $('trialMsg').textContent = 'مش قادر أجهّز التجربة دلوقتي.'; } return; }
+        if ($('trialMsg')) { $('trialMsg').textContent = 'اتفتحت تجربة — مش هتتسجل في الشيت.'; }
+        window.open('https://ah5131555-png.github.io/quiz/?trial=' + j.trial, '_blank');
+      }).catch(function () { tb.disabled = false; if ($('trialMsg')) { $('trialMsg').textContent = 'مشكلة في الاتصال.'; } });
+    }; }
+    var sb = $('schBtn');
+    if (sb) { sb.onclick = function () {
+      function toSec(v) { if (!v) { return 0; } var d = new Date(v); var x = Math.floor(d.getTime() / 1000); return isNaN(x) ? 0 : x; }
+      var o = toSec($('schOpen').value), c = toSec($('schClose').value);
+      sb.disabled = true; if ($('schMsg')) { $('schMsg').textContent = 'بحفظ…'; }
+      api('schedSet', { open: o, close: c }).then(function (j) {
+        sb.disabled = false;
+        if ($('schMsg')) { $('schMsg').textContent = (j && j.ok) ? ('اتحفظت المواعيد.' + (o ? (' يفتح: ' + new Date(o * 1000).toLocaleString('ar-EG')) : '') + (c ? (' — يقفل: ' + new Date(c * 1000).toLocaleString('ar-EG')) : '')) : 'مش قادر أحفظ المواعيد.'; }
+      }).catch(function () { sb.disabled = false; if ($('schMsg')) { $('schMsg').textContent = 'مشكلة في الاتصال.'; } });
+    }; }
+    var bb = $('bkBtn');
+    if (bb) { bb.onclick = function () {
+      bb.disabled = true; if ($('bkMsg')) { $('bkMsg').textContent = 'بعمل نسخة…'; }
+      api('backupNow').then(function (j) {
+        bb.disabled = false;
+        if ($('bkMsg')) { $('bkMsg').textContent = (j && j.ok) ? ('اتعملت نسخة: ' + j.name + ' — محفوظ عندي ' + j.kept + ' نسخة.') : 'مش قادر أعمل نسخة دلوقتي.'; }
+      }).catch(function () { bb.disabled = false; if ($('bkMsg')) { $('bkMsg').textContent = 'مشكلة في الاتصال.'; } });
+    }; }
+    var su = $('setupBtn');
+    if (su) { su.onclick = function () {
+      su.disabled = true; if ($('bkMsg')) { $('bkMsg').textContent = 'بجهّز…'; }
+      api('setupTriggers').then(function (j) {
+        su.disabled = false;
+        if ($('bkMsg')) { $('bkMsg').textContent = (j && j.ok) ? 'التجهيز شغال — نسخة يومية الساعة 3 الفجر، وفحص المواعيد كل دقيقة.' : 'مش قادر أجهّز دلوقتي.'; }
+      }).catch(function () { su.disabled = false; if ($('bkMsg')) { $('bkMsg').textContent = 'مشكلة في الاتصال.'; } });
+    }; }
+    api('schedGet').then(function (j) {
+      if (!j || !j.ok || !j.sched) { return; }
+      function fmt(v) { if (!v) { return ''; } var d = new Date(v * 1000); function p(n) { return (n < 10 ? '0' : '') + n; } return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes()); }
+      if ($('schOpen') && j.sched.open) { $('schOpen').value = fmt(j.sched.open); }
+      if ($('schClose') && j.sched.close) { $('schClose').value = fmt(j.sched.close); }
+    }).catch(function () {});
+  })();
 
   /* poll */
   var pollTimer = null;
