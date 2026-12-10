@@ -141,7 +141,7 @@
   }
 
   function renderList(list) {
-    var tools = document.querySelector('#paneLive .tools');
+    var tools = document.getElementById('toolsInfo') || document.querySelector('#paneLive .tools');
     var host = document.getElementById('paneLive');
     if (!tools && !host) { return; }
     var box = document.getElementById('quizDelList');
@@ -202,7 +202,7 @@
   }
 
   function build(list, liveId) {
-    var tools = document.querySelector('#paneLive .tools');
+    var tools = document.getElementById('toolsInfo') || document.querySelector('#paneLive .tools');
     if (!tools) { return; }
     var sel = document.getElementById('quizSel');
     if (!sel) {
@@ -283,7 +283,7 @@
     renderList(list);
     var isLive = list.some(function (q) { return q.id === QUIZ && q.live; });
     var cb = document.getElementById('closeBtn');
-    if (cb) { cb.style.display = isLive ? '' : 'none'; }
+    if (cb) { cb.style.display = ''; cb.style.visibility = isLive ? '' : 'hidden'; }
     sel.style.display = list.length > 1 ? 'inline-block' : 'none';
     sel.onchange = function () {
       QUIZ = this.value;
