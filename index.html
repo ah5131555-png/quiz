@@ -17,6 +17,41 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=IBM+Plex+Mono:wght@400&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app.css?v=2026-12-09-33">
 <title>Quiz</title>
+<script>
+/* site background chosen by the admin — same look on every page */
+(function () {
+  var EXEC = (window.QZ_EXEC || '').trim();
+  if (!EXEC) { return; }
+  function lum(hex) {
+    var h = String(hex || '').replace('#', '');
+    if (h.length === 3) { h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2]; }
+    var r = parseInt(h.slice(0, 2), 16) || 0, g = parseInt(h.slice(2, 4), 16) || 0, b = parseInt(h.slice(4, 6), 16) || 0;
+    return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+  }
+  function apply(bg) {
+    var st = document.getElementById('qzBgStyle');
+    if (!st) { st = document.createElement('style'); st.id = 'qzBgStyle'; document.head.appendChild(st); }
+    if (!bg || !bg.kind || !bg.value) { st.textContent = ''; return; }
+    if (bg.kind === 'color') {
+      var sc = lum(bg.value) > 0.55 ? 'rgba(8,20,34,.55)' : 'rgba(8,20,34,.10)';
+      st.textContent = 'html,body{background-color:' + bg.value + '!important;background-image:linear-gradient(' + sc + ',' + sc + ')!important;background-attachment:fixed!important}';
+    } else if (bg.kind === 'shape') {
+      st.textContent = 'html,body{background-color:' + (bg.base || '#0d1f33') + '!important;background-image:linear-gradient(rgba(8,20,34,.25),rgba(8,20,34,.25)),url("' + bg.value + '")!important;background-size:auto,' + (bg.size || '240px') + '!important;background-attachment:fixed!important;background-repeat:repeat!important}';
+    } else if (bg.kind === 'image') {
+      st.textContent = 'html,body{background-color:#0d1f33!important;background-image:linear-gradient(rgba(8,20,34,.7),rgba(8,20,34,.7)),url("' + bg.value + '")!important;background-size:auto,cover!important;background-position:center!important;background-attachment:fixed!important;background-repeat:no-repeat!important}';
+    }
+  }
+  try {
+    var c = JSON.parse(localStorage.getItem('qz_bg') || 'null');
+    if (c) { apply(c); }
+  } catch (e) {}
+  fetch(EXEC + '?bg=1', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+    if (!j || !j.ok) { return; }
+    apply(j.bg);
+    try { localStorage.setItem('qz_bg', JSON.stringify(j.bg || null)); } catch (e2) {}
+  }).catch(function () {});
+})();
+</script>
 </head>
 <body>
 <div class="bar" id="topbar" style="display:none"><div><span id="stname"></span></div><div class="timer" id="timer">10:00</div></div>
@@ -85,40 +120,5 @@
 <script src="config.js?v=2026-12-09-33"></script>
 <script src="app.js?v=2026-12-09-33"></script>
 
-<script>
-/* site background chosen by the admin — same look on every page */
-(function () {
-  var EXEC = (window.QZ_EXEC || '').trim();
-  if (!EXEC) { return; }
-  function lum(hex) {
-    var h = String(hex || '').replace('#', '');
-    if (h.length === 3) { h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2]; }
-    var r = parseInt(h.slice(0, 2), 16) || 0, g = parseInt(h.slice(2, 4), 16) || 0, b = parseInt(h.slice(4, 6), 16) || 0;
-    return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
-  }
-  function apply(bg) {
-    var st = document.getElementById('qzBgStyle');
-    if (!st) { st = document.createElement('style'); st.id = 'qzBgStyle'; document.head.appendChild(st); }
-    if (!bg || !bg.kind || !bg.value) { st.textContent = ''; return; }
-    if (bg.kind === 'color') {
-      var sc = lum(bg.value) > 0.55 ? 'rgba(8,20,34,.55)' : 'rgba(8,20,34,.10)';
-      st.textContent = 'html,body{background-color:' + bg.value + '!important;background-image:linear-gradient(' + sc + ',' + sc + ')!important;background-attachment:fixed!important}';
-    } else if (bg.kind === 'shape') {
-      st.textContent = 'html,body{background-color:' + (bg.base || '#0d1f33') + '!important;background-image:linear-gradient(rgba(8,20,34,.25),rgba(8,20,34,.25)),url("' + bg.value + '")!important;background-size:auto,' + (bg.size || '240px') + '!important;background-attachment:fixed!important;background-repeat:repeat!important}';
-    } else if (bg.kind === 'image') {
-      st.textContent = 'html,body{background-color:#0d1f33!important;background-image:linear-gradient(rgba(8,20,34,.7),rgba(8,20,34,.7)),url("' + bg.value + '")!important;background-size:auto,cover!important;background-position:center!important;background-attachment:fixed!important;background-repeat:no-repeat!important}';
-    }
-  }
-  try {
-    var c = JSON.parse(localStorage.getItem('qz_bg') || 'null');
-    if (c) { apply(c); }
-  } catch (e) {}
-  fetch(EXEC + '?bg=1', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
-    if (!j || !j.ok) { return; }
-    apply(j.bg);
-    try { localStorage.setItem('qz_bg', JSON.stringify(j.bg || null)); } catch (e2) {}
-  }).catch(function () {});
-})();
-</script>
 </body>
 </html>
