@@ -1000,7 +1000,7 @@
     } else if (bg.kind === 'shape') {
       st.textContent = 'html,body{background-color:' + (bg.base || '#0d1f33') + '!important;background-image:linear-gradient(rgba(8,20,34,.25),rgba(8,20,34,.25)),url("' + bg.value + '")!important;background-size:auto,' + (bg.size || '240px') + '!important;background-attachment:fixed!important;background-repeat:repeat!important}';
     } else if (bg.kind === 'image') {
-      st.textContent = 'html,body{background-color:#0d1f33!important;background-image:linear-gradient(rgba(8,20,34,.55),rgba(8,20,34,.55)),url("' + bg.value + '")!important;background-size:auto,cover!important;background-position:center!important;background-attachment:fixed!important;background-repeat:no-repeat!important}';
+      st.textContent = 'html,body{background-color:#0d1f33!important;background-image:linear-gradient(rgba(8,20,34,.7),rgba(8,20,34,.7)),url("' + bg.value + '")!important;background-size:auto,cover!important;background-position:center!important;background-attachment:fixed!important;background-repeat:no-repeat!important}';
     }
   }
   window.qzApplyBg = applyBg;
@@ -1008,7 +1008,7 @@
   var COLORS = [
     ['#0d1f33', 'كحلي'], ['#101820', 'جرافيت'], ['#14302a', 'زمردي'], ['#241a33', 'بنفسجي'],
     ['#2a2118', 'بني داكن'], ['#0f2733', 'تركواز'], ['#1b1f3a', 'نيلي'], ['#3a1d24', 'نبيتي'],
-    ['#d9d3c6', 'رملي'], ['#8a99ad', 'رمادي فاتح']
+    ['#2b1c2f', 'توتي']
   ];
   var SHAPES = [
     ['نقاط', "<svg xmlns='http://www.w3.org/2000/svg' width='36' height='36'><circle cx='6' cy='6' r='2' fill='#dcbc73' fill-opacity='.30'/></svg>", '36px'],
