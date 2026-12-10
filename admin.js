@@ -1073,7 +1073,7 @@
       body.innerHTML = '';
       if (which === 'c') {
         var g = document.createElement('div');
-        g.style.cssText = 'display:grid;grid-template-columns:repeat(5,1fr);gap:8px';
+        g.style.cssText = 'display:grid;grid-template-columns:repeat(3,1fr);gap:9px';
         COLORS.forEach(function (c) {
           var sw = document.createElement('button');
           sw.type = 'button';
@@ -1107,7 +1107,12 @@
         var inp = document.createElement('input');
         inp.type = 'file';
         inp.accept = 'image/*';
-        inp.style.cssText = 'padding:12px;border-radius:12px;border:1px dashed rgba(220,188,115,.6);background:rgba(255,255,255,.04);color:#dfe7f1;font-family:inherit;font-size:13px';
+        inp.style.cssText = 'display:none';
+        var pick = document.createElement('button');
+        pick.type = 'button';
+        pick.textContent = 'اختار صورة من جهازك';
+        pick.style.cssText = 'padding:14px;border-radius:12px;border:1px dashed rgba(220,188,115,.7);background:rgba(220,188,115,.12);color:#f0e3c2;font-family:inherit;font-size:13.5px;font-weight:800;cursor:pointer';
+        pick.onclick = function () { inp.click(); };
         var msg = document.createElement('div');
         msg.style.cssText = 'font-size:12.5px;color:#e9d9ae;min-height:18px';
         inp.onchange = function () {
@@ -1137,7 +1142,7 @@
           };
           fr.readAsDataURL(f);
         };
-        body.appendChild(inp); body.appendChild(msg);
+        body.appendChild(pick); body.appendChild(inp); body.appendChild(msg);
       }
     }
     tbC.onclick = function () { paint('c'); };
