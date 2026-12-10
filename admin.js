@@ -403,6 +403,17 @@
     api('adminReport', { order: o }).then(function (j) {
       rst();
       if (!j || !j.ok || !j.html) { b.textContent = 'مش قادر — جرّب تاني'; return; }
+      var htmlS = String(j.html);
+      var h1s = (htmlS.match(/<h1[^>]*>([\s\S]*?)<\/h1>/) || [])[1] || '';
+      h1s = h1s.replace(/<[^>]*>/g, '');
+      var qn = h1s.replace(/^\s*كشف درجات كويز\s*:?\s*/, '').split(/—|&#8212;|&mdash;/)[0].trim();
+      var cms = htmlS.match(/<b>\s*(\d+)\s*<\/b>\s*<span>\s*طالب\s*سلّم\s*الكويز/);
+      var cnt = cms ? Number(cms[1]) : -1;
+      if (cnt === 0) {
+        b.textContent = qn ? ('مفيش نتايج على «' + qn + '» لسه') : 'مفيش نتايج على الكويز ده لسه';
+        setTimeout(function () { b.textContent = 'تصدير كشف النتائج'; }, 4000);
+        return;
+      }
       var old = document.getElementById('qzRepWrap');
       if (old) { old.remove(); }
       var wrap = document.createElement('div');
@@ -419,13 +430,15 @@
       var dl = document.createElement('button');
       dl.className = 'btn';
       dl.style.cssText = 'flex:1;padding:10px';
-      dl.textContent = 'تنزيل PDF';
+      dl.textContent = qn ? ('تنزيل PDF — ' + (qn.length > 34 ? qn.slice(0, 34) + '…' : qn)) : 'تنزيل PDF';
       dl.onclick = function () {
         if (dl.disabled) { return; }
         dl.disabled = true;
         var lbl = dl.textContent;
         dl.textContent = 'بينزّل…';
-        var u = EXEC + '?admin=' + encodeURIComponent(TOK) + '&quizpdf=1&order=' + encodeURIComponent(o);
+        var selQ = '';
+        try { selQ = localStorage.getItem('qz_quiz') || ''; } catch (eQ) {}
+        var u = EXEC + '?admin=' + encodeURIComponent(TOK) + '&quizpdf=1&order=' + encodeURIComponent(o) + (selQ ? ('&q=' + encodeURIComponent(selQ)) : '');
         fetch(u, { method: 'GET', redirect: 'follow', cache: 'no-store' }).then(function (r) {
           if (!r.ok) { throw new Error('http ' + r.status); }
           return r.json();
