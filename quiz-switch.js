@@ -211,7 +211,8 @@
       sel = document.createElement('select');
       sel.id = 'quizSel';
       sel.style.cssText = 'max-width:190px;padding:6px 8px;font-size:12.5px;font-weight:700';
-      tools.insertBefore(sel, tools.firstChild);
+      var slotEl = document.getElementById('quizSlot') || tools;
+      slotEl.appendChild(sel);
     }
     if (!QUIZ || !list.some(function (q) { return q.id === QUIZ; })) {
       QUIZ = liveId || list[list.length - 1].id;
@@ -232,7 +233,7 @@
       del.textContent = '\u00d7';
       del.title = 'احذف الكويز ده';
       del.style.cssText = 'margin-inline-start:6px;padding:5px 12px;border-radius:10px;border:1px solid rgba(255,120,120,.55);background:transparent;color:#ff9b9b;font-weight:800;font-size:15px;cursor:pointer';
-      tools.insertBefore(del, sel.nextSibling);
+      sel.parentNode.insertBefore(del, sel.nextSibling);
     }
     del.style.display = (list.length > 1 && !isLiveNow) ? 'inline-block' : 'none';
     var ren = document.getElementById('quizRenBtn');
@@ -243,7 +244,7 @@
       ren.textContent = '\u270e';
       ren.title = 'غيّر اسم الكويز';
       ren.style.cssText = 'margin-inline-start:6px;padding:5px 10px;border-radius:10px;border:1px solid rgba(220,188,115,.55);background:transparent;color:#dcbc73;font-weight:800;font-size:15px;cursor:pointer';
-      tools.insertBefore(ren, sel.nextSibling);
+      sel.parentNode.insertBefore(ren, sel.nextSibling);
     }
     ren.onclick = function () {
       var box = document.getElementById('quizRenBox');
