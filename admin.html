@@ -135,7 +135,7 @@ body{background:transparent}
     <div>الصفحة دي مش متاحة.</div>
   </div>
 
-  <div id="app" style="display:none">
+  <div id="app">
     <div class="tabs">
       <button class="tab on" id="tabLive">المتابعة</button>
       <button class="tab" id="tabQuiz">الكويز والأسئلة</button>
@@ -143,15 +143,18 @@ body{background:transparent}
 
     <div id="paneLive">
       <div id="net">مشكلة في الاتصال — بعيد المحاولة تلقائيًا…</div>
-      <div class="tools">
+      <div class="tools" id="toolsTop">
+        <input type="search" id="qSearch" placeholder="ابحث باسم الطالب" autocomplete="off" style="padding:7px 10px;border-radius:9px;border:1px solid rgba(220,188,115,.35);background:rgba(255,255,255,.06);color:#f3ead3;font-family:inherit;font-size:13px;flex:1 1 160px;min-width:140px">
+        <button class="btn red" id="closeBtn">اقفل الكويز دلوقتي</button>
+        <button class="btn green" id="expBtn">تصدير كشف النتائج</button>
+      </div>
+      <div class="tools" id="toolsInfo" style="min-height:36px">
         <span id="quizSlot" style="display:inline-flex;align-items:center;gap:6px;min-height:36px"></span>
         <span class="pill" id="quizNow" style="display:none"></span>
         <span class="pill" id="count"></span>
         <span class="pill" id="carryTag" style="display:none;color:var(--warn);font-weight:700"></span>
-        <span class="pill" id="lastup"></span>
-        <button class="btn red" id="closeBtn">اقفل الكويز دلوقتي</button>
         <span class="pill" id="closedTag" style="display:none;color:var(--bad);font-weight:700">الكويز مقفول</span>
-        <button class="btn green" id="expBtn">تصدير كشف النتائج</button>
+        <span class="pill" id="lastup"></span>
       </div>
       <div id="list"></div>
     </div>
@@ -250,10 +253,10 @@ body{background:transparent}
 <script>
 (function(){document.addEventListener('gesturestart',function(e){e.preventDefault();},false);document.addEventListener('gesturechange',function(e){e.preventDefault();},false);document.addEventListener('gestureend',function(e){e.preventDefault();},false);document.addEventListener('dblclick',function(e){e.preventDefault();},{passive:false});})();
 </script>
-<script>window.QZ_ADMIN_BUILD='2026-12-09-37';</script>
-<script src="config.js?v=2026-12-09-37"></script>
-<script src="quiz-switch.js?v=2026-12-09-37"></script>
-<script src="admin.js?v=2026-12-09-37"></script>
+<script>window.QZ_ADMIN_BUILD='2026-12-09-43';</script>
+<script src="config.js?v=2026-12-09-43"></script>
+<script src="quiz-switch.js?v=2026-12-09-43"></script>
+<script src="admin.js?v=2026-12-09-43"></script>
 <script>
 (function(){
   var b = window.QZ_ADMIN_BUILD;
