@@ -98,6 +98,32 @@ select{width:100%;padding:11px 12px;border-radius:12px;border:1px solid var(--li
 body{background:transparent}
 @media (prefers-reduced-motion:reduce){#bgfx{background-attachment:scroll}}
 </style>
+
+<script>
+/* apply the chosen site background before the first paint (no flash) */
+(function () {
+  function lum(hex) {
+    var h = String(hex || '').replace('#', '');
+    if (h.length === 3) { h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2]; }
+    var r = parseInt(h.slice(0, 2), 16) || 0, g = parseInt(h.slice(2, 4), 16) || 0, b = parseInt(h.slice(4, 6), 16) || 0;
+    return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+  }
+  function apply(bg) {
+    var st = document.getElementById('qzBgStyle');
+    if (!st) { st = document.createElement('style'); st.id = 'qzBgStyle'; document.head.appendChild(st); }
+    if (!bg || !bg.kind || !bg.value) { st.textContent = ''; return; }
+    if (bg.kind === 'color') {
+      var sc = lum(bg.value) > 0.55 ? 'rgba(8,20,34,.55)' : 'rgba(8,20,34,.10)';
+      st.textContent = 'html,body{background-color:' + bg.value + '!important;background-image:linear-gradient(' + sc + ',' + sc + ')!important;background-attachment:fixed!important}';
+    } else if (bg.kind === 'shape') {
+      st.textContent = 'html,body{background-color:' + (bg.base || '#0d1f33') + '!important;background-image:linear-gradient(rgba(8,20,34,.25),rgba(8,20,34,.25)),url("' + bg.value + '")!important;background-size:auto,' + (bg.size || '240px') + '!important;background-attachment:fixed!important;background-repeat:repeat!important}';
+    } else if (bg.kind === 'image') {
+      st.textContent = 'html,body{background-color:#0d1f33!important;background-image:linear-gradient(rgba(8,20,34,.7),rgba(8,20,34,.7)),url("' + bg.value + '")!important;background-size:auto,cover!important;background-position:center!important;background-attachment:fixed!important;background-repeat:no-repeat!important}';
+    }
+  }
+  try { apply(JSON.parse(localStorage.getItem('qz_bg') || 'null')); } catch (e) {}
+})();
+</script>
 </head>
 <body>
 <div id="bgfx" aria-hidden="true"></div>
@@ -118,6 +144,7 @@ body{background:transparent}
     <div id="paneLive">
       <div id="net">مشكلة في الاتصال — بعيد المحاولة تلقائيًا…</div>
       <div class="tools">
+        <span id="quizSlot" style="display:inline-flex;align-items:center;gap:6px;min-height:36px"></span>
         <span class="pill" id="quizNow" style="display:none"></span>
         <span class="pill" id="count"></span>
         <span class="pill" id="carryTag" style="display:none;color:var(--warn);font-weight:700"></span>
@@ -223,10 +250,10 @@ body{background:transparent}
 <script>
 (function(){document.addEventListener('gesturestart',function(e){e.preventDefault();},false);document.addEventListener('gesturechange',function(e){e.preventDefault();},false);document.addEventListener('gestureend',function(e){e.preventDefault();},false);document.addEventListener('dblclick',function(e){e.preventDefault();},{passive:false});})();
 </script>
-<script>window.QZ_ADMIN_BUILD='2026-12-09-35';</script>
-<script src="config.js?v=2026-12-09-35"></script>
-<script src="quiz-switch.js?v=2026-12-09-35"></script>
-<script src="admin.js?v=2026-12-09-35"></script>
+<script>window.QZ_ADMIN_BUILD='2026-12-09-36';</script>
+<script src="config.js?v=2026-12-09-36"></script>
+<script src="quiz-switch.js?v=2026-12-09-36"></script>
+<script src="admin.js?v=2026-12-09-36"></script>
 <script>
 (function(){
   var b = window.QZ_ADMIN_BUILD;
