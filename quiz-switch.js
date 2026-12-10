@@ -189,15 +189,13 @@
         cb.style.cssText = 'padding:5px 12px;border-radius:9px;border:1px solid rgba(220,188,115,.55);background:transparent;color:#dcbc73;font-weight:800;font-family:inherit;font-size:12.5px;cursor:pointer;white-space:nowrap';
         cb.onclick = function () { askClose(q, isClosed, st, cb); };
         row.appendChild(cb);
-        if (!q.live) {
-          var b = document.createElement('button');
-          b.type = 'button';
-          b.textContent = 'حذف';
-          b.title = 'احذف الكويز ده';
-          b.style.cssText = 'padding:5px 12px;border-radius:9px;border:1px solid rgba(255,120,120,.55);background:transparent;color:#ff9b9b;font-weight:800;font-family:inherit;font-size:12.5px;cursor:pointer;white-space:nowrap';
-          b.onclick = function () { askDelete(q.id, q.title); };
-          row.appendChild(b);
-        }
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = 'حذف';
+        b.title = 'احذف الكويز ده';
+        b.style.cssText = 'padding:5px 12px;border-radius:9px;border:1px solid rgba(255,120,120,.55);background:transparent;color:#ff9b9b;font-weight:800;font-family:inherit;font-size:12.5px;cursor:pointer;white-space:nowrap';
+        b.onclick = function () { askDelete(q.id, q.title); };
+        row.appendChild(b);
         box.appendChild(row);
       })(list[i]);
     }
@@ -235,7 +233,7 @@
       del.style.cssText = 'margin-inline-start:6px;padding:5px 12px;border-radius:10px;border:1px solid rgba(255,120,120,.55);background:transparent;color:#ff9b9b;font-weight:800;font-size:15px;cursor:pointer';
       sel.parentNode.insertBefore(del, sel.nextSibling);
     }
-    del.style.display = (list.length > 1 && !isLiveNow) ? 'inline-block' : 'none';
+    del.style.display = 'inline-block';
     var ren = document.getElementById('quizRenBtn');
     if (!ren) {
       ren = document.createElement('button');
