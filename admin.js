@@ -1015,7 +1015,14 @@
     ['موجات', "<svg xmlns='http://www.w3.org/2000/svg' width='120' height='56'><path d='M0 28 Q30 4 60 28 T120 28' fill='none' stroke='#dcbc73' stroke-opacity='.22' stroke-width='2'/></svg>", '120px'],
     ['شبكة', "<svg xmlns='http://www.w3.org/2000/svg' width='46' height='46'><path d='M46 0H0V46' fill='none' stroke='#dcbc73' stroke-opacity='.13' stroke-width='1'/></svg>", '46px'],
     ['أرابيسك', "<svg xmlns='http://www.w3.org/2000/svg' width='84' height='84'><path d='M42 2 L82 42 L42 82 L2 42 Z' fill='none' stroke='#dcbc73' stroke-opacity='.17'/><circle cx='42' cy='42' r='11' fill='none' stroke='#dcbc73' stroke-opacity='.18'/></svg>", '84px'],
-    ['دوائر', "<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><circle cx='40' cy='46' r='33' fill='#dcbc73' fill-opacity='.07'/><circle cx='112' cy='104' r='45' fill='#6cc3b3' fill-opacity='.06'/></svg>", '160px']
+    ['دوائر', "<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><circle cx='40' cy='46' r='33' fill='#dcbc73' fill-opacity='.07'/><circle cx='112' cy='104' r='45' fill='#6cc3b3' fill-opacity='.06'/></svg>", '160px'],
+    ['خطوط', "<svg xmlns='http://www.w3.org/2000/svg' width='26' height='26'><path d='M0 26 L26 0' stroke='#dcbc73' stroke-opacity='.16' stroke-width='1.4'/></svg>", '26px'],
+    ['سداسيات', "<svg xmlns='http://www.w3.org/2000/svg' width='60' height='52'><path d='M30 2 L56 16 L56 40 L30 54 L4 40 L4 16 Z' fill='none' stroke='#dcbc73' stroke-opacity='.15'/></svg>", '60px'],
+    ['معينات', "<svg xmlns='http://www.w3.org/2000/svg' width='40' height='40'><path d='M20 6 L34 20 L20 34 L6 20 Z' fill='none' stroke='#dcbc73' stroke-opacity='.15'/><circle cx='20' cy='20' r='2' fill='#dcbc73' fill-opacity='.3'/></svg>", '40px'],
+    ['أقواس', "<svg xmlns='http://www.w3.org/2000/svg' width='80' height='80'><path d='M0 80 A80 80 0 0 1 80 0' fill='none' stroke='#dcbc73' stroke-opacity='.15'/><path d='M20 80 A60 60 0 0 1 80 20' fill='none' stroke='#6cc3b3' stroke-opacity='.12'/></svg>", '80px'],
+    ['مثلثات', "<svg xmlns='http://www.w3.org/2000/svg' width='56' height='50'><path d='M28 6 L52 44 L4 44 Z' fill='none' stroke='#dcbc73' stroke-opacity='.15'/></svg>", '56px'],
+    ['حلقات', "<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><circle cx='60' cy='60' r='46' fill='none' stroke='#dcbc73' stroke-opacity='.12'/><circle cx='60' cy='60' r='30' fill='none' stroke='#dcbc73' stroke-opacity='.12'/><circle cx='60' cy='60' r='14' fill='none' stroke='#6cc3b3' stroke-opacity='.14'/></svg>", '120px'],
+    ['تقاطعات', "<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32'><path d='M16 0 V32 M0 16 H32' stroke='#dcbc73' stroke-opacity='.13'/></svg>", '32px']
   ];
   function svgUrl(s) { return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s); }
 
@@ -1163,5 +1170,9 @@
   }
   fab.onclick = openSheet;
 
-  fetch(EXEC + '?bg=1', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { if (j && j.ok) { applyBg(j.bg); } }).catch(function () {});
+  fetch(EXEC + '?bg=1', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+    if (!j || !j.ok) { return; }
+    applyBg(j.bg);
+    try { localStorage.setItem('qz_bg', JSON.stringify(j.bg || null)); } catch (e) {}
+  }).catch(function () {});
 })();
