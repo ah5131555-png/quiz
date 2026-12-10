@@ -181,7 +181,7 @@
     }
     window.__sig = sig;
     if (!fromCache) {
-      try { localStorage.setItem(CACHE_KEY, JSON.stringify({ rows: rows, closed: !!d.closed, now: d.now || Math.floor(Date.now() / 1000) })); } catch (e0) {}
+      try { localStorage.setItem(CACHE_KEY, JSON.stringify({ rows: rows, closed: !!d.closed, now: d.now || Math.floor(Date.now() / 1000), quizTitle: d.quizTitle || '' })); } catch (e0) {}
     }
     var html = rows.map(rowHtml).join('');
     $('list').innerHTML = html || "<div class='empty'>مفيش حد دخل لسه</div>";
@@ -394,9 +394,12 @@
   /* header buttons */
   $('closeBtn').onclick = function () {
     var want = !window.__closed;
+    window.__closed = want;
+    renderClose();
     api('adminClose', { on: want }).then(function (j) {
       if (j && j.ok) { window.__closed = !!j.closed; window.__v = 0; renderClose(); load(); }
-    });
+      else { window.__closed = !want; renderClose(); alert('مش قادر: ' + ((j && j.error) || 'حاول تاني')); }
+    }).catch(function () { window.__closed = !want; renderClose(); alert('مشكلة في الاتصال.'); });
   };
   $('expBtn').onclick = function () {
     var o = 'time';
@@ -925,7 +928,7 @@
       if (!raw) { return; }
       var c = JSON.parse(raw);
       if (!c || !c.rows || !c.rows.length) { return; }
-      render({ rows: c.rows, closed: c.closed, now: c.now }, true);
+      render({ rows: c.rows, closed: c.closed, now: c.now, quizTitle: c.quizTitle || '' }, true);
       $('lastup').textContent = '';
     } catch (e) {}
   })();
