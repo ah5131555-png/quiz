@@ -148,9 +148,11 @@
     h += "<div class='row'><div><div class='nm'>" + esc(r.name) +
       "<span class='tag st-" + r.status + "'>" + (LBL[r.status] || r.status) + '</span>' +
       (r.carry ? "<span class='tag carry'>من الكويز السابق — لسه بيحل</span>" : '') + '</div>';
-    if (r.devId) {
-      h += "<div class='dev'>" + esc(r.devId) + (r.dev ? ' · ' + esc(r.dev) : '') + (r.devIp ? ' · ' + esc(r.devIp) : '') + '</div>';
-    }
+    var dparts = [];
+    if (r.devId) { dparts.push(esc(r.devId)); } else if (r.dev || r.devIp) { dparts.push('جهاز مش معروف'); }
+    if (r.dev) { dparts.push(esc(r.dev)); }
+    if (r.devIp) { dparts.push(esc(r.devIp)); }
+    if (dparts.length) { h += "<div class='dev'>" + dparts.join(' · ') + '</div>'; }
     h += '</div><div class="pill">' + (r.status === 'submitted' ? (r.score + ' من ' + r.total) : '') + '</div></div>';
     if (r.fpN) { h += "<div class='fp'>⚠ نفس الشبكة/نوع الموبايل مع " + esc(r.fpN) + ' طالب</div>'; }
     if (r.cheat) { h += "<div class='cheat'>غش محتمل<div class='cheatw'>" + esc(r.cheatWhy) + '</div></div>'; }
