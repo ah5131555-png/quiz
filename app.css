@@ -16,3 +16,10 @@ html,body{overflow-x:hidden;max-width:100%;touch-action:pan-y}
 /* essay answer box */
 .essaybox{width:100%;min-height:150px;padding:12px;border-radius:12px;border:1px solid rgba(220,188,115,.4);background:rgba(255,255,255,.05);color:var(--ink);font-family:inherit;font-size:15px;line-height:1.9;resize:vertical}
 .essaybox:focus{outline:none;border-color:rgba(220,188,115,.8)}
+
+/* ---- loading ring (student page) ---- */
+.qspin{width:46px;height:46px;margin:0 auto 18px;border-radius:50%;border:3px solid rgba(220,188,115,.16);border-top-color:var(--gold);border-right-color:rgba(220,188,115,.6);box-shadow:0 0 20px rgba(220,188,115,.16);animation:qspin .95s linear infinite}
+@keyframes qspin{to{transform:rotate(360deg)}}
+#bootSpin{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:3;pointer-events:none}
+#bootSpin.hide{display:none}
+@media (prefers-reduced-motion:reduce){.qspin{animation-duration:2.4s}}
