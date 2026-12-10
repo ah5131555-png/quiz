@@ -92,6 +92,54 @@
   }
 
   // A row per quiz, each with its own delete button.
+  function askClose(q, wasClosed, st, cb) {
+    var nm = q.title || q.id;
+    var want = !!wasClosed;
+    var msg = want
+      ? ('تفتح كويز «' + nm + '» للطلاب؟')
+      : ('تقفل كويز «' + nm + '»؟ الطلبة مش هيقدروا يدخلوه بعد كده، والنتايج اللي اتسجلت تفضل زي ما هي.');
+    if (!confirm(msg)) { return; }
+    cb.disabled = true;
+    var lbl = cb.textContent;
+    cb.textContent = '...';
+    post({ action: 'adminClose', on: want, quizId: q.id }).then(function (r) {
+      cb.disabled = false;
+      if (!r || !r.ok) {
+        cb.textContent = lbl;
+        alert('مش قادر: ' + ((r && r.error) || 'حاول تاني'));
+        return;
+      }
+      q.closed = want;
+      st.textContent = want ? 'مفتوح' : 'مقفول';
+      st.style.color = want ? '#8fd6a8' : '#9fb0c6';
+      cb.textContent = want ? 'اقفل' : 'افتح';
+      cb.title = want ? ('اقفل كويز «' + nm + '»') : ('افتح كويز «' + nm + '» للطلاب');
+    }).catch(function () { cb.disabled = false; cb.textContent = lbl; alert('مشكلة في الاتصال.'); });
+  }
+
+  function askCloseAll(list, btn) {
+    var openOnes = list.filter(function (x) { return !((typeof x.closed === 'boolean') ? x.closed : !x.live); });
+    if (!openOnes.length) { return; }
+    var names = openOnes.map(function (x) { return '«' + (x.title || x.id) + '»'; }).join('، ');
+    if (!confirm('تقفل كل الكويزات المفتوحة؟\n' + names)) { return; }
+    btn.disabled = true;
+    var lbl = btn.textContent;
+    btn.textContent = 'بيقفل…';
+    var i = 0;
+    function step() {
+      if (i >= openOnes.length) {
+        btn.disabled = false;
+        btn.textContent = lbl;
+        btn.style.display = 'none';
+        renderList(list);
+        return;
+      }
+      var q = openOnes[i++];
+      post({ action: 'adminClose', on: false, quizId: q.id }).then(function () { step(); }).catch(function () { step(); });
+    }
+    step();
+  }
+
   function renderList(list) {
     var tools = document.querySelector('#paneLive .tools');
     var host = document.getElementById('paneLive');
@@ -107,6 +155,19 @@
     box.innerHTML = '';
     if (!list || list.length < 2) { box.style.display = 'none'; return; }
     box.style.display = 'flex';
+    var anyOpen = list.some(function (x) { return !((typeof x.closed === 'boolean') ? x.closed : !x.live); });
+    var hb = document.getElementById('quizCloseAll');
+    if (!hb) {
+      hb = document.createElement('button');
+      hb.id = 'quizCloseAll';
+      hb.type = 'button';
+      hb.style.cssText = 'align-self:flex-start;padding:6px 14px;border-radius:10px;border:1px solid rgba(255,120,120,.55);background:transparent;color:#ff9b9b;font-weight:800;font-family:inherit;font-size:12.5px;cursor:pointer';
+      box.appendChild(hb);
+    }
+    hb.textContent = 'اقفل الكويزات كلها';
+    hb.title = 'اقفل كل الكويزات المفتوحة مرة واحدة';
+    hb.style.display = anyOpen ? 'inline-block' : 'none';
+    hb.onclick = function () { askCloseAll(list, hb); };
     for (var i = 0; i < list.length; i++) {
       (function (q) {
         var row = document.createElement('div');
@@ -116,10 +177,18 @@
         nm.title = q.title || q.id;
         nm.style.cssText = 'flex:1;min-width:0;font-size:13px;font-weight:700;color:#f3ead3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
         var st = document.createElement('span');
-        st.textContent = q.live ? 'مفتوح دلوقتي' : 'مقفول';
-        st.style.cssText = 'font-size:11.5px;white-space:nowrap;color:' + (q.live ? '#8fd6a8' : '#9fb0c6');
+        var isClosed = (typeof q.closed === 'boolean') ? q.closed : !q.live;
+        st.textContent = isClosed ? 'مقفول' : 'مفتوح';
+        st.style.cssText = 'font-size:11.5px;white-space:nowrap;color:' + (isClosed ? '#9fb0c6' : '#8fd6a8');
         row.appendChild(nm);
         row.appendChild(st);
+        var cb = document.createElement('button');
+        cb.type = 'button';
+        cb.textContent = isClosed ? 'افتح' : 'اقفل';
+        cb.title = isClosed ? ('افتح كويز «' + (q.title || q.id) + '» للطلاب') : ('اقفل كويز «' + (q.title || q.id) + '»');
+        cb.style.cssText = 'padding:5px 12px;border-radius:9px;border:1px solid rgba(220,188,115,.55);background:transparent;color:#dcbc73;font-weight:800;font-family:inherit;font-size:12.5px;cursor:pointer;white-space:nowrap';
+        cb.onclick = function () { askClose(q, isClosed, st, cb); };
+        row.appendChild(cb);
         if (!q.live) {
           var b = document.createElement('button');
           b.type = 'button';
