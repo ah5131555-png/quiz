@@ -971,3 +971,192 @@
   var tools = document.querySelector('#paneLive .tools');
   if (tools) { tools.insertBefore(inp, tools.firstChild); }
 })();
+
+/* ---------------- site background picker (his pick, saved, whole site) ---------------- */
+(function () {
+  'use strict';
+  var EXEC = (window.QZ_EXEC || '').trim();
+  if (!EXEC) { return; }
+  function key() { try { return localStorage.getItem('qz_admin_k') || ''; } catch (e) { return ''; } }
+  function did() { try { return localStorage.getItem('qz_dev') || ''; } catch (e) { return ''; } }
+  function post(body) {
+    body.admin = key();
+    body.did = did();
+    return fetch(EXEC, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), redirect: 'follow', cache: 'no-store' }).then(function (r) { return r.json(); });
+  }
+  function lum(hex) {
+    var h = String(hex || '').replace('#', '');
+    if (h.length === 3) { h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2]; }
+    var r = parseInt(h.slice(0, 2), 16) || 0, g = parseInt(h.slice(2, 4), 16) || 0, b = parseInt(h.slice(4, 6), 16) || 0;
+    return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+  }
+  function applyBg(bg) {
+    var st = document.getElementById('qzBgStyle');
+    if (!st) { st = document.createElement('style'); st.id = 'qzBgStyle'; document.head.appendChild(st); }
+    if (!bg || !bg.kind || !bg.value) { st.textContent = ''; return; }
+    if (bg.kind === 'color') {
+      var sc = lum(bg.value) > 0.55 ? 'rgba(8,20,34,.5)' : 'rgba(8,20,34,.10)';
+      st.textContent = 'html,body{background-color:' + bg.value + '!important;background-image:linear-gradient(' + sc + ',' + sc + ')!important;background-attachment:fixed!important}';
+    } else if (bg.kind === 'shape') {
+      st.textContent = 'html,body{background-color:' + (bg.base || '#0d1f33') + '!important;background-image:linear-gradient(rgba(8,20,34,.25),rgba(8,20,34,.25)),url("' + bg.value + '")!important;background-size:auto,' + (bg.size || '240px') + '!important;background-attachment:fixed!important;background-repeat:repeat!important}';
+    } else if (bg.kind === 'image') {
+      st.textContent = 'html,body{background-color:#0d1f33!important;background-image:linear-gradient(rgba(8,20,34,.55),rgba(8,20,34,.55)),url("' + bg.value + '")!important;background-size:auto,cover!important;background-position:center!important;background-attachment:fixed!important;background-repeat:no-repeat!important}';
+    }
+  }
+  window.qzApplyBg = applyBg;
+
+  var COLORS = [
+    ['#0d1f33', 'كحلي'], ['#101820', 'جرافيت'], ['#14302a', 'زمردي'], ['#241a33', 'بنفسجي'],
+    ['#2a2118', 'بني داكن'], ['#0f2733', 'تركواز'], ['#1b1f3a', 'نيلي'], ['#3a1d24', 'نبيتي'],
+    ['#d9d3c6', 'رملي'], ['#8a99ad', 'رمادي فاتح']
+  ];
+  var SHAPES = [
+    ['نقاط', "<svg xmlns='http://www.w3.org/2000/svg' width='36' height='36'><circle cx='6' cy='6' r='2' fill='#dcbc73' fill-opacity='.30'/></svg>", '36px'],
+    ['موجات', "<svg xmlns='http://www.w3.org/2000/svg' width='120' height='56'><path d='M0 28 Q30 4 60 28 T120 28' fill='none' stroke='#dcbc73' stroke-opacity='.22' stroke-width='2'/></svg>", '120px'],
+    ['شبكة', "<svg xmlns='http://www.w3.org/2000/svg' width='46' height='46'><path d='M46 0H0V46' fill='none' stroke='#dcbc73' stroke-opacity='.13' stroke-width='1'/></svg>", '46px'],
+    ['أرابيسك', "<svg xmlns='http://www.w3.org/2000/svg' width='84' height='84'><path d='M42 2 L82 42 L42 82 L2 42 Z' fill='none' stroke='#dcbc73' stroke-opacity='.17'/><circle cx='42' cy='42' r='11' fill='none' stroke='#dcbc73' stroke-opacity='.18'/></svg>", '84px'],
+    ['دوائر', "<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><circle cx='40' cy='46' r='33' fill='#dcbc73' fill-opacity='.07'/><circle cx='112' cy='104' r='45' fill='#6cc3b3' fill-opacity='.06'/></svg>", '160px']
+  ];
+  function svgUrl(s) { return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s); }
+
+  var fab = document.createElement('button');
+  fab.type = 'button';
+  fab.id = 'qzBgBtn';
+  fab.textContent = 'الخلفية';
+  fab.style.cssText = 'position:fixed;inset-inline-start:14px;bottom:16px;z-index:9990;padding:11px 18px;border-radius:999px;border:1px solid rgba(220,188,115,.7);background:rgba(11,31,58,.92);color:#e9d9ae;font-family:inherit;font-size:13.5px;font-weight:800;box-shadow:0 10px 26px rgba(3,10,20,.55);cursor:pointer;backdrop-filter:blur(6px)';
+  document.body.appendChild(fab);
+
+  var sheet = null;
+  function closeSheet() { if (sheet) { sheet.remove(); sheet = null; } }
+  function save(bg) {
+    applyBg(bg);
+    post({ action: 'bgSet', bg: bg }).then(function (j) {
+      if (!j || !j.ok) { alert('مش قادر أحفظ الخلفية — جرّب تاني.'); }
+    }).catch(function () { alert('مشكلة في الاتصال.'); });
+  }
+  function tabBtn(t, on) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = t;
+    b.style.cssText = 'flex:1;padding:10px;border-radius:11px;border:1px solid ' + (on ? 'rgba(220,188,115,.9)' : 'rgba(255,255,255,.16)') + ';background:' + (on ? 'rgba(220,188,115,.92)' : 'transparent') + ';color:' + (on ? '#14233b' : '#dfe7f1') + ';font-family:inherit;font-weight:800;font-size:13px;cursor:pointer';
+    return b;
+  }
+  function openSheet() {
+    closeSheet();
+    sheet = document.createElement('div');
+    sheet.style.cssText = 'position:fixed;inset:0;z-index:9995;background:rgba(5,14,26,.72);backdrop-filter:blur(5px);display:flex;align-items:flex-end;justify-content:center;padding:12px';
+    var card = document.createElement('div');
+    card.style.cssText = 'width:100%;max-width:520px;max-height:86vh;overflow:auto;background:#0f2237;border:1px solid rgba(220,188,115,.35);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px;box-shadow:0 -10px 40px rgba(0,0,0,.5)';
+    var hd = document.createElement('div');
+    hd.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px';
+    var ti = document.createElement('div');
+    ti.textContent = 'خلفية الموقع';
+    ti.style.cssText = 'font-size:16px;font-weight:800;color:#f0e3c2';
+    var x = document.createElement('button');
+    x.type = 'button';
+    x.textContent = 'اقفل';
+    x.style.cssText = 'padding:7px 14px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:transparent;color:#cfdaea;font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer';
+    x.onclick = closeSheet;
+    hd.appendChild(ti); hd.appendChild(x);
+    card.appendChild(hd);
+
+    var tabs = document.createElement('div');
+    tabs.style.cssText = 'display:flex;gap:8px';
+    var body = document.createElement('div');
+    body.style.cssText = 'display:flex;flex-direction:column;gap:10px';
+    var tbC = tabBtn('ألوان', true), tbS = tabBtn('أشكال', false), tbI = tabBtn('صورة', false);
+    tabs.appendChild(tbC); tabs.appendChild(tbS); tabs.appendChild(tbI);
+    card.appendChild(tabs); card.appendChild(body);
+
+    function paint(which) {
+      [tbC, tbS, tbI].forEach(function (b, i) { var on = (i === 0 && which === 'c') || (i === 1 && which === 's') || (i === 2 && which === 'i'); b.style.background = on ? 'rgba(220,188,115,.92)' : 'transparent'; b.style.color = on ? '#14233b' : '#dfe7f1'; b.style.borderColor = on ? 'rgba(220,188,115,.9)' : 'rgba(255,255,255,.16)'; });
+      body.innerHTML = '';
+      if (which === 'c') {
+        var g = document.createElement('div');
+        g.style.cssText = 'display:grid;grid-template-columns:repeat(5,1fr);gap:8px';
+        COLORS.forEach(function (c) {
+          var sw = document.createElement('button');
+          sw.type = 'button';
+          sw.title = c[1];
+          sw.style.cssText = 'height:52px;border-radius:12px;border:1px solid rgba(255,255,255,.22);background:' + c[0] + ';cursor:pointer';
+          sw.onclick = function () { save({ kind: 'color', value: c[0], name: c[1] }); closeSheet(); };
+          g.appendChild(sw);
+        });
+        body.appendChild(g);
+      } else if (which === 's') {
+        var g2 = document.createElement('div');
+        g2.style.cssText = 'display:grid;grid-template-columns:repeat(3,1fr);gap:8px';
+        SHAPES.forEach(function (s) {
+          var t = document.createElement('button');
+          t.type = 'button';
+          t.title = s[0];
+          t.style.cssText = 'height:78px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background-color:#0d1f33;background-image:url("' + svgUrl(s[1]) + '");background-size:' + s[2] + ';cursor:pointer;position:relative';
+          var lb = document.createElement('span');
+          lb.textContent = s[0];
+          lb.style.cssText = 'position:absolute;inset-inline-start:6px;bottom:4px;font-size:11px;color:#e9d9ae;font-family:inherit;font-weight:700';
+          t.appendChild(lb);
+          t.onclick = function () { save({ kind: 'shape', value: svgUrl(s[1]), base: '#0d1f33', size: s[2], name: s[0] }); closeSheet(); };
+          g2.appendChild(t);
+        });
+        body.appendChild(g2);
+      } else {
+        var note = document.createElement('div');
+        note.textContent = 'اختار صورة من صورك — هتتصغّر تلقائي وتتحفظ على السيرفر وتظهر على الموقع كله.';
+        note.style.cssText = 'font-size:12.5px;line-height:1.9;color:#b9c6d8';
+        body.appendChild(note);
+        var inp = document.createElement('input');
+        inp.type = 'file';
+        inp.accept = 'image/*';
+        inp.style.cssText = 'padding:12px;border-radius:12px;border:1px dashed rgba(220,188,115,.6);background:rgba(255,255,255,.04);color:#dfe7f1;font-family:inherit;font-size:13px';
+        var msg = document.createElement('div');
+        msg.style.cssText = 'font-size:12.5px;color:#e9d9ae;min-height:18px';
+        inp.onchange = function () {
+          var f = inp.files && inp.files[0];
+          if (!f) { return; }
+          msg.textContent = 'بجهّز الصورة…';
+          var fr = new FileReader();
+          fr.onload = function () {
+            var img = new Image();
+            img.onload = function () {
+              var mx = 1200, w = img.width, h = img.height;
+              if (w > mx || h > mx) { var k = Math.min(mx / w, mx / h); w = Math.round(w * k); h = Math.round(h * k); }
+              var cv = document.createElement('canvas');
+              cv.width = w; cv.height = h;
+              cv.getContext('2d').drawImage(img, 0, 0, w, h);
+              var data = cv.toDataURL('image/jpeg', 0.72).split(',')[1];
+              msg.textContent = 'برفع الصورة…';
+              post({ action: 'bgUpload', mime: 'image/jpeg', name: 'site-bg.jpg', data: data }).then(function (j) {
+                if (!j || !j.ok || !j.url) { msg.textContent = 'مش قادر أرفع الصورة — جرّب صورة تانية.'; return; }
+                save({ kind: 'image', value: j.url, name: 'صورة' });
+                msg.textContent = 'اتحفظت.';
+                setTimeout(closeSheet, 600);
+              }).catch(function () { msg.textContent = 'مشكلة في الاتصال.'; });
+            };
+            img.onerror = function () { msg.textContent = 'الصورة دي مش مقروءة — جرّب غيرها.'; };
+            img.src = fr.result;
+          };
+          fr.readAsDataURL(f);
+        };
+        body.appendChild(inp); body.appendChild(msg);
+      }
+    }
+    tbC.onclick = function () { paint('c'); };
+    tbS.onclick = function () { paint('s'); };
+    tbI.onclick = function () { paint('i'); };
+    paint('c');
+
+    var ft = document.createElement('button');
+    ft.type = 'button';
+    ft.textContent = 'رجّع الخلفية الأصلية';
+    ft.style.cssText = 'padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:transparent;color:#cfdaea;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer';
+    ft.onclick = function () { save(null); closeSheet(); };
+    card.appendChild(ft);
+
+    sheet.appendChild(card);
+    sheet.onclick = function (ev) { if (ev.target === sheet) { closeSheet(); } };
+    document.body.appendChild(sheet);
+  }
+  fab.onclick = openSheet;
+
+  fetch(EXEC + '?bg=1', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { if (j && j.ok) { applyBg(j.bg); } }).catch(function () {});
+})();
