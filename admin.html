@@ -124,6 +124,15 @@ body{background:transparent}
   try { apply(JSON.parse(localStorage.getItem('qz_bg') || 'null')); } catch (e) {}
 })();
 </script>
+<style>
+/* the button row must never reflow: one line at any width, sizes independent of font loading */
+#toolsTop{flex-wrap:nowrap!important;align-items:center;min-height:44px}
+#toolsTop #qSearch{flex:1 1 60px;min-width:0;min-height:36px}
+#toolsTop .btn{flex:0 0 auto;white-space:nowrap}
+#toolsInfo{min-height:46px;align-items:center}
+#toolsInfo .pill{white-space:nowrap}
+.tabs .tab{white-space:nowrap}
+</style>
 </head>
 <body>
 <div id="bgfx" aria-hidden="true"></div>
@@ -253,10 +262,10 @@ body{background:transparent}
 <script>
 (function(){document.addEventListener('gesturestart',function(e){e.preventDefault();},false);document.addEventListener('gesturechange',function(e){e.preventDefault();},false);document.addEventListener('gestureend',function(e){e.preventDefault();},false);document.addEventListener('dblclick',function(e){e.preventDefault();},{passive:false});})();
 </script>
-<script>window.QZ_ADMIN_BUILD='2026-12-09-43';</script>
-<script src="config.js?v=2026-12-09-43"></script>
-<script src="quiz-switch.js?v=2026-12-09-43"></script>
-<script src="admin.js?v=2026-12-09-43"></script>
+<script>window.QZ_ADMIN_BUILD='2026-12-09-44';</script>
+<script src="config.js?v=2026-12-09-44"></script>
+<script src="quiz-switch.js?v=2026-12-09-44"></script>
+<script src="admin.js?v=2026-12-09-44"></script>
 <script>
 (function(){
   var b = window.QZ_ADMIN_BUILD;
