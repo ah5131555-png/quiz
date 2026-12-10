@@ -54,6 +54,7 @@
 </script>
 </head>
 <body>
+<div id="bootSpin"><div class="qspin"></div></div>
 <div class="bar" id="topbar" style="display:none"><div><span id="stname"></span></div><div class="timer" id="timer">10:00</div></div>
 <div class="wrap">
   <div class="card" id="s-start" style="display:none">
@@ -91,6 +92,7 @@
   </div>
 
   <div class="card locked" id="s-soon" style="display:none">
+    <div class="qspin" role="status" aria-label="جاري التحميل"></div>
     <h1>كويز جديد قيد الإعداد</h1>
     <p style="margin-top:12px;line-height:2">يجري الآن إعداد الكويز، وسيكون متاحًا خلال وقت قصير. وعند نزوله سيُعلمك م. أحمد حسام.</p>
   </div>
@@ -129,6 +131,7 @@
     var s = document.getElementById('s-start'), k = document.getElementById('s-soon');
     var w = document.querySelector('.wrap');
     if (!s || !k) { return; }
+    var bs = document.getElementById('bootSpin'); if (bs) { bs.className = 'hide'; }
     if (hasOpen) { k.style.display = 'none'; s.style.display = ''; if (w) { w.style.justifyContent = ''; } }
     else { s.style.display = 'none'; k.style.display = 'block'; if (w) { w.style.justifyContent = 'center'; } }
   }
