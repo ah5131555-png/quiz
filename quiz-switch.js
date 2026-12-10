@@ -293,7 +293,7 @@
     renderList(list);
     var isLive = list.some(function (q) { return q.id === QUIZ && q.live; });
     var cb = document.getElementById('closeBtn');
-    if (cb) { cb.style.display = ''; cb.style.visibility = isLive ? '' : 'hidden'; }
+    if (cb) { cb.style.display = ''; cb.style.visibility = ''; }
     sel.style.display = list.length > 1 ? 'inline-block' : 'none';
     sel.onchange = function () {
       QUIZ = this.value;
