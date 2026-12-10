@@ -107,10 +107,6 @@
     box.innerHTML = '';
     if (!list || list.length < 2) { box.style.display = 'none'; return; }
     box.style.display = 'flex';
-    var hdr = document.createElement('div');
-    hdr.textContent = 'كويزاتك — جنب كل كويز زر حذف';
-    hdr.style.cssText = 'font-size:12px;color:#9fb0c6;margin:0 0 2px';
-    box.appendChild(hdr);
     for (var i = 0; i < list.length; i++) {
       (function (q) {
         var row = document.createElement('div');
