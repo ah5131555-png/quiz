@@ -28,13 +28,17 @@
 
   /* ---------- device fingerprint (same shape the backend expects) ---------- */
   var S_did = '';
-  try {
-    S_did = localStorage.getItem('quiz_did') || '';
-    if (!S_did) {
-      S_did = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : ('d' + Date.now() + '-' + Math.random().toString(16).slice(2));
-      localStorage.setItem('quiz_did', S_did);
-    }
-  } catch (e) { S_did = ''; }
+  (function () {
+    function gen() { return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : ('d' + Date.now() + '-' + Math.random().toString(16).slice(2)); }
+    var stores = [];
+    try { if (window.localStorage) { stores.push(window.localStorage); } } catch (e0) {}
+    try { if (window.sessionStorage) { stores.push(window.sessionStorage); } } catch (e1) {}
+    for (var i = 0; i < stores.length; i++) { try { var v = stores[i].getItem('quiz_did'); if (v) { S_did = v; break; } } catch (e2) {} }
+    if (!S_did) { try { var mc = String(document.cookie || '').match(/(?:^|;\s*)quiz_did=([^;]+)/); if (mc) { S_did = decodeURIComponent(mc[1]); } } catch (e3) {} }
+    if (!S_did) { S_did = gen(); }
+    for (var j = 0; j < stores.length; j++) { try { stores[j].setItem('quiz_did', S_did); } catch (e4) {} }
+    try { document.cookie = 'quiz_did=' + encodeURIComponent(S_did) + ';path=/;max-age=31536000;SameSite=Lax'; } catch (e5) {}
+  })();
 
   var S_ip = '';
   try {
@@ -755,7 +759,7 @@
 /* ---- نتيجتي: read-only look at a student's own result on this phone ---- */
 (function () {
   function ready(fn) { if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', fn); } else { fn(); } }
-  function did() { try { return localStorage.getItem('quiz_did') || ''; } catch (e) { return ''; } }
+  function did() { try { return S_did || localStorage.getItem('quiz_did') || ''; } catch (e) { return S_did || ''; } }
   function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
   ready(function () {
     var host = document.getElementById('s-start');
