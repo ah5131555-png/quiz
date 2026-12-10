@@ -79,9 +79,27 @@ select{width:100%;padding:11px 12px;border-radius:12px;border:1px solid var(--li
 .essayitem .ans{margin-top:5px;color:var(--ink)}
 .essayitem .model{margin-top:4px;color:var(--mut);font-size:12px}
 .essayitem .markrow{display:flex;gap:7px;align-items:center;margin-top:7px;flex-wrap:wrap}
+
+/* ---- premium background (admin only) ---- */
+#bgfx{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;
+  background:
+    radial-gradient(880px 620px at 88% -8%, rgba(220,188,115,.20), rgba(220,188,115,0) 62%),
+    radial-gradient(720px 520px at 4% 6%, rgba(108,195,179,.16), rgba(108,195,179,0) 64%),
+    radial-gradient(760px 700px at 52% 116%, rgba(46,84,128,.55), rgba(46,84,128,0) 66%),
+    repeating-linear-gradient(118deg, rgba(255,255,255,.022) 0 1.5px, rgba(255,255,255,0) 1.5px 24px);
+  box-shadow:inset 0 1px 0 rgba(220,188,115,.22);}
+#bgfx::before,#bgfx::after{content:"";position:absolute;border-radius:50%}
+#bgfx::before{width:540px;height:540px;inset-inline-end:-190px;top:-210px;
+  border:1px solid rgba(220,188,115,.22);
+  box-shadow:0 0 0 36px rgba(220,188,115,.055),0 0 0 82px rgba(220,188,115,.032),0 0 0 140px rgba(220,188,115,.018);}
+#bgfx::after{width:430px;height:430px;inset-inline-start:-150px;bottom:-160px;
+  border:1px solid rgba(108,195,179,.20);
+  box-shadow:0 0 0 30px rgba(108,195,179,.05),0 0 0 68px rgba(108,195,179,.03);}
+@media (prefers-reduced-motion:reduce){#bgfx{background-attachment:scroll}}
 </style>
 </head>
 <body>
+<div id="bgfx" aria-hidden="true"></div>
 <div id="wrap">
   <h1>لوحة تحكم الكويز — م. أحمد حسام</h1>
   <div class="sub" id="subline">تتحدث تلقائيًا كل ثانية</div>
@@ -204,10 +222,10 @@ select{width:100%;padding:11px 12px;border-radius:12px;border:1px solid var(--li
 <script>
 (function(){document.addEventListener('gesturestart',function(e){e.preventDefault();},false);document.addEventListener('gesturechange',function(e){e.preventDefault();},false);document.addEventListener('gestureend',function(e){e.preventDefault();},false);document.addEventListener('dblclick',function(e){e.preventDefault();},{passive:false});})();
 </script>
-<script>window.QZ_ADMIN_BUILD='2026-12-09-24';</script>
-<script src="config.js?v=2026-12-09-24"></script>
-<script src="quiz-switch.js?v=2026-12-09-24"></script>
-<script src="admin.js?v=2026-12-09-24"></script>
+<script>window.QZ_ADMIN_BUILD='2026-12-09-25';</script>
+<script src="config.js?v=2026-12-09-25"></script>
+<script src="quiz-switch.js?v=2026-12-09-25"></script>
+<script src="admin.js?v=2026-12-09-25"></script>
 <script>
 (function(){
   var b = window.QZ_ADMIN_BUILD;
