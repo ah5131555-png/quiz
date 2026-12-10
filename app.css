@@ -17,7 +17,11 @@ html,body{overflow-x:hidden;max-width:100%;touch-action:pan-y}
 .essaybox{width:100%;min-height:150px;padding:12px;border-radius:12px;border:1px solid rgba(220,188,115,.4);background:rgba(255,255,255,.05);color:var(--ink);font-family:inherit;font-size:15px;line-height:1.9;resize:vertical}
 .essaybox:focus{outline:none;border-color:rgba(220,188,115,.8)}
 
-/* ---- loading ring (student page) ---- */
-.qspin{width:46px;height:46px;margin:0 auto 18px;border-radius:50%;border:3px solid rgba(220,188,115,.16);border-top-color:var(--gold);border-right-color:rgba(220,188,115,.6);box-shadow:0 0 20px rgba(220,188,115,.16);animation:qspin .95s linear infinite}
-@keyframes qspin{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){.qspin{animation-duration:2.4s}}
+/* ---- waiting dots (student page, inside the waiting card) ---- */
+.qdots{display:flex;gap:9px;justify-content:center;align-items:center;height:18px;margin:22px auto 0}
+.qdots span{width:10px;height:10px;border-radius:50%;background:var(--gold);opacity:.25;animation:qdot 1.2s ease-in-out infinite}
+.qdots span:nth-child(1){animation-delay:0s}
+.qdots span:nth-child(2){animation-delay:.18s}
+.qdots span:nth-child(3){animation-delay:.36s}
+@keyframes qdot{0%,100%{opacity:.25;transform:scale(.85);box-shadow:none}40%{opacity:1;transform:scale(1);box-shadow:0 0 10px rgba(220,188,115,.45)}}
+@media (prefers-reduced-motion:reduce){.qdots span{animation-duration:3s}}
