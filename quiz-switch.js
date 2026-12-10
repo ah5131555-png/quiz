@@ -21,6 +21,11 @@
     else { lsd(CK); }
   }
   swapCache();
+  // paint the quiz box from the last known list before the first paint, then refresh underneath
+  try {
+    var CL = JSON.parse(ls('qz_quiz_list') || 'null');
+    if (CL && CL.list && CL.list.length) { build(CL.list, CL.liveId || ''); }
+  } catch (eCL) {}
 
   // Every board request carries the selected quiz; every board answer is remembered per quiz.
   var orig = window.fetch;
@@ -101,10 +106,14 @@
     if (!confirm(msg)) { return; }
     cb.disabled = true;
     var lbl = cb.textContent;
-    cb.textContent = '...';
+    var wasSt = st.textContent, wasCol = st.style.color;
+    st.textContent = want ? 'مفتوح' : 'مقفول';
+    st.style.color = want ? '#8fd6a8' : '#9fb0c6';
+    cb.textContent = want ? 'اقفل' : 'افتح';
     post({ action: 'adminClose', on: want, quizId: q.id }).then(function (r) {
       cb.disabled = false;
       if (!r || !r.ok) {
+        st.textContent = wasSt; st.style.color = wasCol;
         cb.textContent = lbl;
         alert('مش قادر: ' + ((r && r.error) || 'حاول تاني'));
         return;
@@ -202,6 +211,7 @@
   }
 
   function build(list, liveId) {
+    try { lss('qz_quiz_list', JSON.stringify({ list: list, liveId: liveId || '', at: Date.now() })); } catch (eCL2) {}
     var tools = document.getElementById('toolsInfo') || document.querySelector('#paneLive .tools');
     if (!tools) { return; }
     var sel = document.getElementById('quizSel');
