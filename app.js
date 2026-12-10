@@ -88,8 +88,12 @@
         S_quiz = '';
         if (box) { box.style.display = 'none'; }
         if (btn) { btn.disabled = true; btn.textContent = '\u0645\u0641\u064a\u0634 \u0643\u0648\u064a\u0632 \u0645\u0641\u062a\u0648\u062d \u062f\u0644\u0648\u0642\u062a\u064a'; }
+        if ($('s-start')) { $('s-start').style.display = 'none'; }
+        if ($('s-soon')) { $('s-soon').style.display = 'block'; }
         return;
       }
+      if ($('s-soon')) { $('s-soon').style.display = 'none'; }
+      if ($('s-start') && $('s-start').style.display === 'none') { $('s-start').style.display = ''; }
       if (btn) { btn.disabled = false; if (btn.textContent === '\u0645\u0641\u064a\u0634 \u0643\u0648\u064a\u0632 \u0645\u0641\u062a\u0648\u062d \u062f\u0644\u0648\u0642\u062a\u064a') { btn.textContent = '\u0627\u0628\u062f\u0623 \u0627\u0644\u0643\u0648\u064a\u0632'; } }
       if (open.length === 1) {
         if (box) { box.style.display = 'none'; }
