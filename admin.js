@@ -416,12 +416,36 @@
       back.textContent = 'رجوع للوحة';
       back.onclick = function () { wrap.remove(); };
       bar.appendChild(back);
-      var pr = document.createElement('button');
-      pr.className = 'btn';
-      pr.style.cssText = 'flex:1;padding:10px';
-      pr.textContent = '\u0637\u0628\u0627\u0639\u0629 / \u062d\u0641\u0638 PDF';
-      pr.onclick = function () { try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (eP) { try { window.print(); } catch (eP2) {} } };
-      bar.appendChild(pr);
+      var dl = document.createElement('button');
+      dl.className = 'btn';
+      dl.style.cssText = 'flex:1;padding:10px';
+      dl.textContent = 'تنزيل PDF';
+      dl.onclick = function () {
+        if (dl.disabled) { return; }
+        dl.disabled = true;
+        var lbl = dl.textContent;
+        dl.textContent = 'بينزّل…';
+        var u = EXEC + '?admin=' + encodeURIComponent(TOK) + '&quizpdf=1&order=' + encodeURIComponent(o);
+        fetch(u, { method: 'GET', redirect: 'follow', cache: 'no-store' }).then(function (r) {
+          if (!r.ok) { throw new Error('http ' + r.status); }
+          return r.json();
+        }).then(function (k) {
+          if (!k || !k.ok || !k.b64) { throw new Error('no pdf'); }
+          var s = atob(k.b64), n = s.length, u8 = new Uint8Array(n);
+          for (var i = 0; i < n; i++) { u8[i] = s.charCodeAt(i); }
+          var blob = new Blob([u8], { type: 'application/pdf' });
+          var obj = URL.createObjectURL(blob);
+          var a = document.createElement('a');
+          a.href = obj; a.download = 'كشف-الطلاب.pdf'; a.rel = 'noopener';
+          document.body.appendChild(a); a.click();
+          setTimeout(function () { try { a.remove(); } catch (e1) {} try { URL.revokeObjectURL(obj); } catch (e2) {} }, 60000);
+          dl.disabled = false; dl.textContent = lbl;
+        }).catch(function () {
+          dl.disabled = false; dl.textContent = 'مش قادر — جرّب تاني';
+          setTimeout(function () { dl.textContent = lbl; }, 2500);
+        });
+      };
+      bar.appendChild(dl);
       var fr = document.createElement('iframe');
       fr.style.cssText = 'flex:1;width:100%;border:0;background:#fff';
       fr.srcdoc = String(j.html);
