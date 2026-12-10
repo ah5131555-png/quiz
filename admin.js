@@ -58,6 +58,8 @@
   }
   var $ = function (id) { return document.getElementById(id); };
   function showDenied(msg) {
+    var ap0 = document.getElementById('app');
+    if (ap0) { ap0.style.display = 'none'; }
     var dn = $('denied');
     if (!dn) { return; }
     dn.innerHTML = '<div style="font-size:16.5px;font-weight:700;color:#ffd166;margin-bottom:8px">اللوحة مش فاتحة</div>' +
@@ -934,12 +936,15 @@
 
 /* ---- name search (client side, never touches the refresh) ---- */
 (function () {
-  var inp = document.createElement('input');
-  inp.type = 'search';
-  inp.id = 'qSearch';
-  inp.placeholder = 'ابحث باسم الطالب';
-  inp.setAttribute('autocomplete', 'off');
-  inp.style.cssText = 'padding:7px 10px;border-radius:9px;border:1px solid rgba(220,188,115,.35);background:rgba(255,255,255,.06);color:#f3ead3;font-family:inherit;font-size:13px;flex:1 1 160px;min-width:140px';
+  var inp = document.getElementById('qSearch');
+  if (!inp) {
+    inp = document.createElement('input');
+    inp.type = 'search';
+    inp.id = 'qSearch';
+    inp.placeholder = 'ابحث باسم الطالب';
+    inp.setAttribute('autocomplete', 'off');
+    inp.style.cssText = 'padding:7px 10px;border-radius:9px;border:1px solid rgba(220,188,115,.35);background:rgba(255,255,255,.06);color:#f3ead3;font-family:inherit;font-size:13px;flex:1 1 160px;min-width:140px';
+  }
   function norm(s) {
     return String(s || '')
       .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
@@ -968,8 +973,10 @@
   inp.addEventListener('input', apply);
   var list0 = document.getElementById('list');
   if (list0) { try { new MutationObserver(apply).observe(list0, { childList: true }); } catch (e) {} }
-  var tools = document.querySelector('#paneLive .tools');
-  if (tools) { tools.insertBefore(inp, tools.firstChild); }
+  if (!inp.parentNode) {
+    var tools = document.querySelector('#paneLive .tools');
+    if (tools) { tools.insertBefore(inp, tools.firstChild); }
+  }
 })();
 
 /* ---------------- site background picker (his pick, saved, whole site) ---------------- */
