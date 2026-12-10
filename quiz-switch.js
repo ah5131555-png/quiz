@@ -63,6 +63,81 @@
     }).then(function (r) { return r.json(); });
   }
 
+  // One delete path for both the × button and the per-quiz list.
+  // First confirmation names the quiz and says what goes with it; when it already
+  // has student results, a second confirmation says the results go too.
+  function askDelete(id, title) {
+    post({ action: 'quizDeletePreview', id: id }).then(function (pv) {
+      if (!pv || !pv.ok) { alert('مش قادر أقرا الكويز ده.'); return; }
+      var nm = pv.title || title || '';
+      var n = Number(pv.attempts) || 0;
+      var what = n ? ('ومعاه ' + n + ' نتيجة طالب هتتشال من اللوحة كمان.') : 'ومفيش نتايج طلبة عليه.';
+      if (!confirm('هتحذف كويز «' + nm + '» خالص؟\nهيتشال الكويز وأسئلته من عندك، ' + what + '\nمفيش رجوع بعد كده.')) { return; }
+      if (n > 0) {
+        if (!confirm('تأكيد تاني: «' + nm + '» عليه ' + n + ' نتيجة طالب.\nلو كملت، النتايج دي هتتشال نهائي ومش هترجع تاني.')) { return; }
+      }
+      post({ action: 'quizDelete', id: id }).then(function (r) {
+        if (r && r.ok) {
+          alert('اتحذف: ' + (r.title || nm) + (Number(r.attempts) ? (' — اتشال ' + r.attempts + ' نتيجة.') : ' — مكنش عليه نتايج.'));
+          if (id === QUIZ) { lsd(QK); }
+          location.reload();
+          return;
+        }
+        var e = (r && r.error) || '';
+        if (e === 'live_quiz') { alert('«' + nm + '» مفتوح دلوقتي — اقفله الأول من اللوحة، وبعدين احذفه.'); }
+        else if (e === 'last_quiz') { alert('ده آخر كويز عندك — مينفعش يتحذف.'); }
+        else { alert('مش قادر أحذف: ' + e); }
+      }).catch(function () { alert('مشكلة في الاتصال.'); });
+    }).catch(function () { alert('مشكلة في الاتصال.'); });
+  }
+
+  // A row per quiz, each with its own delete button.
+  function renderList(list) {
+    var tools = document.querySelector('#paneLive .tools');
+    var host = document.getElementById('paneLive');
+    if (!tools && !host) { return; }
+    var box = document.getElementById('quizDelList');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'quizDelList';
+      box.style.cssText = 'margin-top:10px;display:flex;flex-direction:column;gap:6px';
+      if (tools && tools.parentNode) { tools.parentNode.insertBefore(box, tools.nextSibling); }
+      else { host.appendChild(box); }
+    }
+    box.innerHTML = '';
+    if (!list || list.length < 2) { box.style.display = 'none'; return; }
+    box.style.display = 'flex';
+    var hdr = document.createElement('div');
+    hdr.textContent = 'كويزاتك — جنب كل كويز زر حذف';
+    hdr.style.cssText = 'font-size:12px;color:#9fb0c6;margin:0 0 2px';
+    box.appendChild(hdr);
+    for (var i = 0; i < list.length; i++) {
+      (function (q) {
+        var row = document.createElement('div');
+        row.style.cssText = 'display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid rgba(255,255,255,.12);border-radius:10px;background:rgba(255,255,255,.04)';
+        var nm = document.createElement('span');
+        nm.textContent = q.title || q.id;
+        nm.title = q.title || q.id;
+        nm.style.cssText = 'flex:1;min-width:0;font-size:13px;font-weight:700;color:#f3ead3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
+        var st = document.createElement('span');
+        st.textContent = q.live ? 'مفتوح دلوقتي' : 'مقفول';
+        st.style.cssText = 'font-size:11.5px;white-space:nowrap;color:' + (q.live ? '#8fd6a8' : '#9fb0c6');
+        row.appendChild(nm);
+        row.appendChild(st);
+        if (!q.live) {
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.textContent = 'حذف';
+          b.title = 'احذف الكويز ده';
+          b.style.cssText = 'padding:5px 12px;border-radius:9px;border:1px solid rgba(255,120,120,.55);background:transparent;color:#ff9b9b;font-weight:800;font-family:inherit;font-size:12.5px;cursor:pointer;white-space:nowrap';
+          b.onclick = function () { askDelete(q.id, q.title); };
+          row.appendChild(b);
+        }
+        box.appendChild(row);
+      })(list[i]);
+    }
+  }
+
   function build(list, liveId) {
     var tools = document.querySelector('#paneLive .tools');
     if (!tools) { return; }
@@ -101,14 +176,14 @@
       ren.id = 'quizRenBtn';
       ren.type = 'button';
       ren.textContent = '\u270e';
-      ren.title = '\u063a\u064a\u0651\u0631 \u0627\u0633\u0645 \u0627\u0644\u0643\u0648\u064a\u0632';
+      ren.title = 'غيّر اسم الكويز';
       ren.style.cssText = 'margin-inline-start:6px;padding:5px 10px;border-radius:10px;border:1px solid rgba(220,188,115,.55);background:transparent;color:#dcbc73;font-weight:800;font-size:15px;cursor:pointer';
       tools.insertBefore(ren, sel.nextSibling);
     }
     ren.onclick = function () {
       var box = document.getElementById('quizRenBox');
       if (box) { box.parentNode.removeChild(box); }
-      var cur = (sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].textContent : '').replace(' \u2014 \u0642\u062f\u064a\u0645', '');
+      var cur = (sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].textContent : '').replace(' — قديم', '');
       box = document.createElement('div');
       box.id = 'quizRenBox';
       box.style.cssText = 'display:flex;gap:6px;align-items:center;margin-top:8px;flex-wrap:wrap';
@@ -116,41 +191,32 @@
       inp.type = 'text'; inp.value = cur; inp.maxLength = 120;
       inp.style.cssText = 'flex:1;min-width:160px;padding:9px 11px;border-radius:10px;border:1px solid rgba(220,188,115,.5);background:rgba(255,255,255,.06);color:#f3ead3;font-family:inherit;font-size:14px';
       var ok = document.createElement('button');
-      ok.type = 'button'; ok.textContent = '\u062d\u0641\u0638';
+      ok.type = 'button'; ok.textContent = 'حفظ';
       ok.style.cssText = 'padding:9px 16px;border-radius:10px;border:0;background:#dcbc73;color:#101c2c;font-weight:800;font-family:inherit;font-size:14px;cursor:pointer';
       var no = document.createElement('button');
-      no.type = 'button'; no.textContent = '\u0625\u0644\u063a\u0627\u0621';
+      no.type = 'button'; no.textContent = 'إلغاء';
       no.style.cssText = 'padding:9px 12px;border-radius:10px;border:1px solid rgba(220,188,115,.4);background:transparent;color:#b6c4d6;font-family:inherit;font-size:14px;cursor:pointer';
       no.onclick = function () { if (box.parentNode) { box.parentNode.removeChild(box); } };
       ok.onclick = function () {
         var t = (inp.value || '').replace(/\s+/g, ' ').trim();
         if (t.length < 2) { inp.style.borderColor = '#ff8a8a'; return; }
-        ok.disabled = true; ok.textContent = '\u0628\u062d\u0641\u0638\u2026';
+        ok.disabled = true; ok.textContent = 'بحفظ…';
         post({ action: 'quizRename', id: QUIZ, title: t }).then(function (r) {
           if (r && r.ok) { location.reload(); return; }
-          ok.disabled = false; ok.textContent = '\u062d\u0641\u0638';
+          ok.disabled = false; ok.textContent = 'حفظ';
           var e = (r && r.error) || '';
-          alert(e === 'not_found' ? '\u0645\u0634 \u0644\u0627\u0642\u064a \u0627\u0644\u0643\u0648\u064a\u0632 \u062f\u0647.' : (e === 'short' ? '\u0627\u0644\u0627\u0633\u0645 \u0642\u0635\u064a\u0631 \u0623\u0648\u064a.' : '\u0645\u0634 \u0642\u0627\u062f\u0631 \u0623\u063a\u064a\u0651\u0631 \u0627\u0644\u0627\u0633\u0645 \u062f\u0644\u0648\u0642\u062a\u064a.'));
-        }).catch(function () { ok.disabled = false; ok.textContent = '\u062d\u0641\u0638'; alert('\u0645\u0634\u0643\u0644\u0629 \u0641\u064a \u0627\u0644\u0627\u062a\u0635\u0627\u0644.'); });
+          alert(e === 'not_found' ? 'مش لاقي الكويز ده.' : (e === 'short' ? 'الاسم قصير أوي.' : 'مش قادر أغيّر الاسم دلوقتي.'));
+        }).catch(function () { ok.disabled = false; ok.textContent = 'حفظ'; alert('مشكلة في الاتصال.'); });
       };
       box.appendChild(inp); box.appendChild(ok); box.appendChild(no);
       if (sel.parentNode) { sel.parentNode.insertBefore(box, sel.nextSibling); }
       try { inp.focus(); inp.select(); } catch (e) {}
     };
     del.onclick = function () {
-      post({ action: 'quizDeletePreview', id: QUIZ }).then(function (pv) {
-        if (!pv || !pv.ok) { alert('مش قادر أقرا الكويز ده.'); return; }
-        var msg = 'هتحذف «' + pv.title + '» خالص؟\nهيتشال الكويز وأسئلته من عندك، و' + pv.attempts + ' نتيجة طالب هتتشال من اللوحة معاه.\nمفيش رجوع بعد كده.';
-        if (!confirm(msg)) { return; }
-        post({ action: 'quizDelete', id: QUIZ }).then(function (r) {
-          if (r && r.ok) { lsd(QK); alert('اتحذف: ' + (r.title || '') + ' — اتشال ' + r.attempts + ' نتيجة.'); location.reload(); return; }
-          var e = (r && r.error) || '';
-          if (e === 'live_quiz') { alert('الكويز ده هو المفتوح دلوقتي — اقفله الأول من اللوحة، وبعدين احذفه.'); }
-          else if (e === 'last_quiz') { alert('ده آخر كويز عندك — مينفعش يتحذف.'); }
-          else { alert('مش قادر أحذف: ' + e); }
-        }).catch(function () { alert('مشكلة في الاتصال.'); });
-      }).catch(function () { alert('مشكلة في الاتصال.'); });
+      var t = (sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].textContent : '').replace(' — قديم', '');
+      askDelete(QUIZ, t);
     };
+    renderList(list);
     var isLive = list.some(function (q) { return q.id === QUIZ && q.live; });
     var cb = document.getElementById('closeBtn');
     if (cb) { cb.style.display = isLive ? '' : 'none'; }
