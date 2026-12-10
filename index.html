@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=IBM+Plex+Mono:wght@400&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css?v=2026-12-09-41">
+<link rel="stylesheet" href="app.css?v=2026-12-09-42">
 <title>Quiz</title>
 <script>
 /* site background chosen by the admin — same look on every page */
@@ -56,10 +56,10 @@
 <body>
 <div class="bar" id="topbar" style="display:none"><div><span id="stname"></span></div><div class="timer" id="timer">10:00</div></div>
 <div class="wrap">
-  <div class="card" id="s-start">
+  <div class="card" id="s-start" style="display:none">
     <h1 id="metaTitle">كويز السكاشن</h1>
     <div class="divider"></div>
-    <div class="sub" id="metaSub">مقرر نظم معلومات المؤسسات — إعداد م. أحمد حسام</div>
+    <div class="sub" id="metaSub">قسم نظم المعلومات — إعداد م. أحمد حسام</div>
     <div class="rule"><span class="rt">الأسئلة والوقت</span>الكويز <span id="metaCount">15</span> سؤال اختيار من متعدد، والوقت <span id="metaMin">10</span> دقائق من لحظة البداية.</div>
     <div class="rule"><span class="rt">أسئلة عشوائية</span>الأسئلة مختلفة من طالب لطالب، وكلها من الكتاب.</div>
     <div class="rule warn"><span class="rt">تنبيه مهم</span>لو خرجت من صفحة الكويز لأي سبب — فتحت تطبيق تاني، قفلت الصفحة، أو نزلت من الشاشة — الكويز هيتقفل نهائي ومش هتعرف تدخل تاني.</div>
@@ -120,10 +120,28 @@
     <button class="btn ghost" id="backBtn" style="margin-top:16px">رجوع</button>
   </div>
 
-  <div class="foot">مقرر نظم معلومات المؤسسات © م. أحمد حسام</div>
+  <div class="foot">قسم نظم المعلومات © م. أحمد حسام</div>
 </div>
-<script src="config.js?v=2026-12-09-41"></script>
-<script src="app.js?v=2026-12-09-41"></script>
+<script>
+/* decide form vs "preparing" card from the last known state, before first paint */
+(function () {
+  function paint(hasOpen) {
+    var s = document.getElementById('s-start'), k = document.getElementById('s-soon');
+    var w = document.querySelector('.wrap');
+    if (!s || !k) { return; }
+    if (hasOpen) { k.style.display = 'none'; s.style.display = ''; if (w) { w.style.justifyContent = ''; } }
+    else { s.style.display = 'none'; k.style.display = 'block'; if (w) { w.style.justifyContent = 'center'; } }
+  }
+  var st = null;
+  try { st = JSON.parse(localStorage.getItem('qz_state') || 'null'); } catch (e) {}
+  if (st && st.open && st.open.length) {
+    paint(true);
+    try { if (st.open[0].title) { document.getElementById('metaTitle').textContent = st.open[0].title; } } catch (e2) {}
+  } else { paint(false); }
+})();
+</script>
+<script src="config.js?v=2026-12-09-42"></script>
+<script src="app.js?v=2026-12-09-42"></script>
 
 </body>
 </html>
